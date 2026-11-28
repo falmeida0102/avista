@@ -1,0 +1,206 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>{NOME} · Painel</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&family=Space+Grotesk:wght@500;700&family=JetBrains+Mono:wght@400;600&display=swap">
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+<link rel="stylesheet" href="comum.css">
+<style>
+.wrap{max-width:1400px;margin:0 auto;padding:16px max(16px,env(safe-area-inset-left,0px)) 32px;display:flex;flex-direction:column;gap:16px}
+header{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
+.grid{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:16px}
+@media (max-width:900px){.grid{grid-template-columns:1fr}}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:16px;display:flex;flex-direction:column;gap:12px;min-width:0}
+#mapa{height:420px;border-radius:10px}
+.kpis{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
+.kpi{background:var(--surface2);border-radius:10px;padding:12px}
+.kpi b{font:700 28px var(--f-display);display:block;font-variant-numeric:tabular-nums}
+.destaque{border-radius:14px;padding:16px;display:grid;grid-template-columns:minmax(0,220px) minmax(0,1fr);gap:16px;border:2px solid var(--line);background:var(--surface)}
+@media (max-width:600px){.destaque{grid-template-columns:1fr}}
+.destaque img{width:100%;border-radius:10px;aspect-ratio:4/3;object-fit:cover;background:var(--surface2)}
+.destaque.vermelho{border-color:var(--vermelho)} .destaque.laranja{border-color:var(--laranja)} .destaque.amarelo{border-color:var(--amarelo)} .destaque.verde{border-color:var(--verde)}
+.badge{font:700 12px var(--f-body);padding:5px 10px;border-radius:999px;color:#101512;display:inline-block}
+.acao{border-radius:10px;padding:10px 12px;font-weight:600;color:#101512}
+.vermelho .acao{animation:pisca 1s ease-in-out 4}
+@keyframes pisca{50%{opacity:.55}}
+@media (prefers-reduced-motion:reduce){.vermelho .acao{animation:none}}
+dl{display:grid;grid-template-columns:auto 1fr;gap:4px 12px;margin:0;font-size:13px}
+dt{color:var(--muted)} dd{margin:0;font-family:var(--f-mono);font-size:12px;word-break:break-word}
+ul.lista{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;max-height:420px;overflow:auto}
+ul.lista li{display:grid;grid-template-columns:56px minmax(0,1fr) auto;gap:10px;align-items:center;padding:8px 0;border-bottom:1px solid var(--line)}
+ul.lista img{width:56px;height:42px;object-fit:cover;border-radius:6px;background:var(--surface2)}
+ul.lista time{font:400 12px var(--f-mono);color:var(--muted)}
+.vazio{color:var(--muted);text-align:center;padding:24px}
+#qr{background:#fff;padding:8px;border-radius:8px;width:max-content}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div class="brand">
+      <div class="mark" aria-hidden="true"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#1D1A10" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7h3l2-3h8l2 3h3v12H3z"/><circle cx="12" cy="13" r="4"/></svg></div>
+      <div><b data-nome>Avista</b><small>Painel da Prefeitura · ao vivo</small></div>
+    </div>
+    <div class="row">
+      <span class="chip"><span class="dot" id="dot"></span><span id="estado">Conectando…</span></span>
+      <button class="btn" id="som" type="button">Ativar som de alerta</button>
+      <button class="btn" id="limpar" type="button">Limpar</button>
+    </div>
+  </header>
+
+  <div class="kpis">
+    <div class="kpi"><span class="label">Ocorrências</span><b id="kTotal">0</b></div>
+    <div class="kpi"><span class="label t-vermelho">Emergência</span><b id="kVermelho">0</b></div>
+    <div class="kpi"><span class="label t-laranja">Urgente</span><b id="kLaranja">0</b></div>
+    <div class="kpi"><span class="label t-amarelo">Prioritário e rotina</span><b id="kOutros">0</b></div>
+  </div>
+
+  <section id="destaque" aria-live="assertive">
+    <div class="card vazio" id="aguardando">
+      Aguardando a primeira detecção. Aponte a câmera do celular para o problema.
+      <div class="row" style="justify-content:center;margin-top:12px">
+        <div id="qr" aria-label="QR code da página da câmera"></div>
+      </div>
+      <p class="note" id="linkCam"></p>
+    </div>
+  </section>
+
+  <div class="grid">
+    <section class="card"><h2>Mapa</h2><div id="mapa"></div></section>
+    <section class="card"><h2>Últimas ocorrências</h2><ul class="lista" id="lista"></ul></section>
+  </div>
+
+  <p class="note">Protótipo do Desafio Cidade do Amanhã. Nenhum alerta real é enviado aos órgãos. A categoria, a cor e o órgão seguem as regras do config.js.</p>
+</div>
+
+<script src="config.js"></script>
+<script src="comum.js"></script>
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+<script>
+(function(){
+  const C = window.AVISTA, U = window.AvistaComum;
+  const $ = id => document.getElementById(id);
+  const CORES = { vermelho:"#FF6B5E", laranja:"#FF9F4A", amarelo:"#F5D06B", verde:"#5FD394" };
+  let itens = [], somLigado = false, audio = null, vistos = new Set();
+
+  const urlCamera = location.href.replace(/painel\.html.*$/, "camera.html");
+  $("linkCam").textContent = "No celular, abra: " + urlCamera;
+  try{ new QRCode($("qr"), { text: urlCamera, width: 160, height: 160 }); }catch(e){ $("qr").hidden = true; }
+
+  const mapa = L.map("mapa").setView([-12.2580, -38.9580], 13);
+  L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", { maxZoom: 19, attribution: "© OpenStreetMap" }).addTo(mapa);
+  const camada = L.layerGroup().addTo(mapa);
+
+  $("som").addEventListener("click", () => {
+    somLigado = !somLigado;
+    if(somLigado && !audio){ try{ audio = new (window.AudioContext || window.webkitAudioContext)(); }catch(e){} }
+    $("som").textContent = somLigado ? "Som de alerta ligado" : "Ativar som de alerta";
+  });
+  $("limpar").addEventListener("click", () => { itens = []; camada.clearLayers(); render(); });
+
+  function bipe(urgente){
+    if(!somLigado || !audio) return;
+    const vezes = urgente ? 3 : 1;
+    for(let i = 0; i < vezes; i++){
+      const o = audio.createOscillator(), g = audio.createGain();
+      o.frequency.value = urgente ? 880 : 520; o.connect(g); g.connect(audio.destination);
+      const t = audio.currentTime + i * 0.3; g.gain.setValueAtTime(0.2, t); g.gain.exponentialRampToValueAtTime(0.001, t + 0.25);
+      o.start(t); o.stop(t + 0.26);
+    }
+  }
+
+  function estado(cls, txt){ $("dot").className = "dot " + cls; $("estado").textContent = txt; }
+
+  function conectar(){
+    if(!U.topicoValido()){ estado("erro", "TOPICO inválido no config.js"); return; }
+    const es = new EventSource(U.urlTopico() + "/sse?since=30m");
+    es.onopen = () => estado("ok", "Ao vivo · conectado");
+    es.onerror = () => estado("aviso", "Reconectando…");
+    es.onmessage = ev => {
+      let msg; try{ msg = JSON.parse(ev.data); }catch(e){ return; }
+      if(msg.event && msg.event !== "message") return;
+      if(vistos.has(msg.id)) return; vistos.add(msg.id);
+      let dados = null, bruto = msg.message || "";
+      try{ dados = JSON.parse(bruto); }catch(e){ try{ dados = JSON.parse(decodeURIComponent(bruto)); }catch(e2){} }
+      if(!dados || dados.app !== "avista") return;
+      const foto = msg.attachment && /^https:\/\//.test(msg.attachment.url) ? msg.attachment.url : null;
+      receber(dados, foto, msg.time);
+    };
+  }
+
+  async function nomeDaRua(lat, lon){
+    try{
+      const r = await fetch(`https://nominatim.openstreetmap.org/reverse?format=jsonv2&lat=${lat}&lon=${lon}&zoom=18&accept-language=pt-BR`);
+      const j = await r.json(); const a = j.address || {};
+      const rua = a.road || a.pedestrian || a.neighbourhood || "";
+      const bairro = a.suburb || a.neighbourhood || a.city_district || "";
+      return [rua, bairro].filter(Boolean).join(", ") || null;
+    }catch(e){ return null; }
+  }
+
+  async function receber(d, foto, tempo){
+    const cor = CORES[d.cor] ? d.cor : "verde";
+    const item = { ...d, cor, foto, quando: tempo ? new Date(tempo * 1000) : new Date(d.hora), rua: null };
+    itens.unshift(item); render();
+    bipe(cor === "vermelho");
+    if(typeof d.lat === "number" && typeof d.lon === "number"){
+      L.circleMarker([d.lat, d.lon], { radius: 10, color: CORES[cor], fillColor: CORES[cor], fillOpacity: .8, weight: 2 })
+        .bindTooltip(`${d.titulo} · ${U.NIVEL[cor]}`).addTo(camada);
+      mapa.setView([d.lat, d.lon], 16);
+      item.rua = await nomeDaRua(d.lat, d.lon); render();
+    }
+  }
+
+  function local(i){
+    if(i.rua) return i.rua;
+    if(typeof i.lat === "number") return `${i.lat.toFixed(5)}, ${i.lon.toFixed(5)}`;
+    return "localização indisponível";
+  }
+
+  function render(){
+    $("kTotal").textContent = itens.length;
+    $("kVermelho").textContent = itens.filter(i => i.cor === "vermelho").length;
+    $("kLaranja").textContent = itens.filter(i => i.cor === "laranja").length;
+    $("kOutros").textContent = itens.filter(i => i.cor === "amarelo" || i.cor === "verde").length;
+
+    const dest = $("destaque");
+    if(!itens.length){ dest.replaceChildren($("aguardando") || U.el("div")); $("aguardando") && ($("aguardando").hidden = false); }
+    else{
+      const i = itens[0];
+      const img = U.el("img", { alt: "Foto enviada pela câmera" }); if(i.foto) img.src = i.foto;
+      const dl = U.el("dl"); const add = (k, v) => dl.append(U.el("dt", null, k), U.el("dd", null, v));
+      add("Local", local(i)); add("Câmera", i.fonte || "-");
+      add("Horário", i.quando.toLocaleTimeString("pt-BR")); add("Confiança da IA", (i.confianca ?? "-") + "%");
+      if(i.precisao) add("Precisão do GPS", `±${i.precisao} m`);
+      const box = U.el("div", { class: "destaque " + i.cor },
+        img,
+        U.el("div", { style: "display:flex;flex-direction:column;gap:10px;min-width:0" },
+          U.el("span", { class: "badge c-" + i.cor }, U.NIVEL[i.cor]),
+          U.el("h2", { style: "font-size:26px" }, `${i.titulo} na ${local(i)}`),
+          U.el("div", { class: "acao c-" + i.cor }, i.cor === "vermelho" ? `Alerta enviado para ${i.orgao}` : `Comunicar ${i.orgao}: ${i.acao}`),
+          dl));
+      const ag = $("aguardando");
+      dest.replaceChildren(box); if(ag){ ag.hidden = true; dest.append(ag); }
+    }
+
+    const ul = $("lista"); ul.replaceChildren();
+    if(!itens.length){ ul.append(U.el("li", { class: "vazio", style: "display:block" }, "Nenhuma ocorrência ainda.")); return; }
+    itens.slice(0, 30).forEach(i => {
+      const img = U.el("img", { alt: "" }); if(i.foto) img.src = i.foto;
+      ul.append(U.el("li", null, img,
+        U.el("span", { style: "min-width:0" }, U.el("strong", null, i.titulo), " ", U.el("span", { class: "sw c-" + i.cor, "aria-hidden": "true" }),
+          U.el("br"), U.el("span", { class: "note" }, `${local(i)} · ${i.orgao}`)),
+        U.el("time", null, i.quando.toLocaleTimeString("pt-BR"))));
+    });
+  }
+
+  render(); conectar();
+})();
+</script>
+</body>
+</html>
