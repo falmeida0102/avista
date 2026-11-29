@@ -7,7 +7,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;600&display=swap">
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
-<link rel="stylesheet" href="comum.css?v=1411">
+<link rel="stylesheet" href="comum.css?v=1416">
 <style>
 .wrap{max-width:1500px;margin:0 auto;padding:16px 16px 32px;display:flex;flex-direction:column;gap:14px}
 header{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
@@ -30,6 +30,10 @@ ol.ordem li.novo{background:rgba(245,183,0,.12)}
 .pin{width:28px;height:28px;border-radius:50%;display:grid;place-items:center;font:700 12px var(--f-mono);color:#fff;border:2px solid #fff;box-shadow:0 1px 3px rgba(0,0,0,.35)}
 .toast{position:absolute;left:24px;top:24px;z-index:600;background:var(--amarelo);color:#1C2430;font-weight:700;padding:10px 14px;border-radius:8px;box-shadow:0 4px 14px rgba(0,0,0,.2)}
 .row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.equipes{display:flex;gap:8px;flex-wrap:wrap}
+.eq{font:600 13px var(--f-body);padding:8px 14px;min-height:40px;border-radius:4px;border:1px solid var(--line);background:var(--surface);color:var(--muted);cursor:pointer;display:inline-flex;gap:8px;align-items:center}
+.eq[aria-pressed=true]{background:var(--surface2);color:var(--ink);border-color:var(--signal)}
+.eq .cont{font:600 11px var(--f-mono);background:var(--surface2);border:1px solid var(--line);border-radius:3px;padding:1px 6px}
 </style>
 </head>
 <body>
@@ -37,7 +41,7 @@ ol.ordem li.novo{background:rgba(245,183,0,.12)}
   <header>
     <div class="brand">
       <div class="mark" aria-hidden="true"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#FFFFFF" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7h3l2-3h8l2 3h3v12H3z"/><circle cx="12" cy="13" r="4"/></svg></div>
-      <div><b data-nome>SeeThrough</b><small>Rota da equipe · atualiza sozinha</small></div>
+      <div><b data-nome>SeeThrough</b><small>Rotas por equipe · atualizam sozinhas</small></div>
     </div>
     <div class="row">
       <span class="chip"><span class="dot" id="dotVivo"></span><span id="txtVivo">Conectando…</span></span>
@@ -46,6 +50,11 @@ ol.ordem li.novo{background:rgba(245,183,0,.12)}
   </header>
 <nav class="abas" data-abas aria-label="Telas do SeeThrough"></nav>
 
+  <div class="equipes" role="group" aria-label="Equipe">
+    <button type="button" class="eq" data-eq="limpeza" aria-pressed="true">Limpeza urbana <span class="cont" id="cLimpeza">0</span></button>
+    <button type="button" class="eq" data-eq="pavimentacao" aria-pressed="false">Pavimentação <span class="cont" id="cPavimentacao">0</span></button>
+    <button type="button" class="eq" data-eq="outros" aria-pressed="false" id="eqOutros" hidden>Drenagem e emergências <span class="cont" id="cOutros">0</span></button>
+  </div>
   <div class="kpis">
     <div class="kpi"><span class="label">Paradas</span><b id="kParadas">-</b><span class="note" id="kParadasTxt">problemas na rota</span></div>
     <div class="kpi destaque"><span class="label">Trajeto</span><b id="kKm">-</b><span class="note">pelas ruas</span></div>
@@ -68,9 +77,9 @@ ol.ordem li.novo{background:rgba(245,183,0,.12)}
   </div>
 </div>
 
-<script src="config.js?v=1411"></script>
-<script src="comum.js?v=1411"></script>
-<script src="rota-core.js?v=1411"></script>
+<script src="config.js?v=1416"></script>
+<script src="comum.js?v=1416"></script>
+<script src="rota-core.js?v=1416"></script>
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
 <script>
 (function(){
@@ -81,12 +90,23 @@ ol.ordem li.novo{background:rgba(245,183,0,.12)}
   const camada = L.layerGroup().addTo(mapa);
   const fmtKm = n => n < 1 ? Math.round(n * 1000) + " m" : n.toLocaleString("pt-BR", { maximumFractionDigits: 1 }) + " km";
   const fmtMin = m => m < 60 ? Math.max(1, Math.round(m)) + " min" : Math.floor(m / 60) + " h " + Math.round(m % 60) + " min";
-  let novos = new Set(), rodando = false, deNovo = false;
+  let novos = new Set(), rodando = false, deNovo = false, equipe = "limpeza";
+  const COR_EQ = { limpeza: "#30A46C", pavimentacao: "#F5B700", outros: "#2D8CFF" };
+  document.querySelectorAll(".eq").forEach(b => b.addEventListener("click", () => {
+    equipe = b.dataset.eq;
+    document.querySelectorAll(".eq").forEach(x => x.setAttribute("aria-pressed", x === b));
+    atualizar();
+  }));
 
   async function atualizar(){
     if(rodando){ deNovo = true; return; } rodando = true;
     try{
-      const regs = await R.carregarTudo(U, 24);
+      const todos = await R.carregarTudo(U, 24);
+      const cont = { limpeza: 0, pavimentacao: 0, outros: 0 };
+      todos.forEach(x => cont[R.equipeDe(x)]++);
+      $("cLimpeza").textContent = cont.limpeza; $("cPavimentacao").textContent = cont.pavimentacao; $("cOutros").textContent = cont.outros;
+      $("eqOutros").hidden = cont.outros === 0 && equipe !== "outros";
+      const regs = todos.filter(x => R.equipeDe(x) === equipe);
       const a = R.analisar(regs);
       let rota = null; try{ rota = await R.rotaPelasRuas(a.ordem); }catch(e){}
       const ordem = rota ? rota.ordem : a.ordem;
@@ -97,7 +117,7 @@ ol.ordem li.novo{background:rgba(245,183,0,.12)}
       $("kPrimeira").textContent = ordem[0] ? (ordem[0].rua || ordem[0].titulo) : "-";
 
       camada.clearLayers();
-      if(rota) L.polyline(rota.linha, { color: "#0B4F9C", weight: 5, opacity: .9 }).addTo(camada);
+      if(rota) L.polyline(rota.linha, { color: COR_EQ[equipe], weight: 5, opacity: .9 }).addTo(camada);
       else if(ordem.length > 1) L.polyline(ordem.map(g => [g.lat, g.lon]), { color: "#0B4F9C", weight: 4, dashArray: "8 6" }).addTo(camada);
       ordem.forEach((g, i) => {
         const icone = L.divIcon({ className: "", html: `<div class="pin" style="background:${CORES[g.cor] || CORES.verde}">${i + 1}</div>`, iconSize: [28, 28], iconAnchor: [14, 14] });
@@ -135,7 +155,8 @@ ol.ordem li.novo{background:rgba(245,183,0,.12)}
       let d = null; try{ d = JSON.parse(m.message); }catch(e){ try{ d = JSON.parse(decodeURIComponent(m.message)); }catch(e2){} }
       if(!d || d.app !== "avista") return;
       novos.add(m.id);
-      const av = $("aviso"); av.textContent = `Novo: ${d.titulo} · rota atualizada`; av.hidden = false;
+      const eq = R.equipeDe(d); const av = $("aviso"); av.textContent = `Novo: ${d.titulo} · rota de ${R.EQUIPES[eq]} atualizada`; av.hidden = false;
+      if(eq !== equipe){ equipe = eq; document.querySelectorAll(".eq").forEach(x => x.setAttribute("aria-pressed", x.dataset.eq === eq)); }
       setTimeout(() => { av.hidden = true; }, 6000);
       setTimeout(atualizar, 1500);
     };

@@ -101,6 +101,15 @@
     return rec;
   }
 
+  // Cada problema vai para a equipe certa: rotas separadas
+  const EQUIPES = { limpeza: "Limpeza urbana", pavimentacao: "Pavimentação", outros: "Drenagem e emergências" };
+  function equipeDe(r){
+    const t = ((r.orgao || "") + " " + (r.titulo || "")).toLowerCase();
+    if(/limpeza|coleta|lixo|entulho|mato|descarte/.test(t)) return "limpeza";
+    if(/paviment|buraco|asfalto/.test(t)) return "pavimentacao";
+    return "outros";
+  }
+
   function analisar(registros){
     const grupos = agrupar(registros, 40);
     const chegada = registros.slice().sort((a, b) => a.hora - b.hora);
@@ -142,5 +151,5 @@
     return { ordem: seq, km: j.trips[0].distance / 1000, min: j.trips[0].duration / 60, linha: j.trips[0].geometry.coordinates.map(([lon, lat]) => [lat, lon]) };
   }
 
-  raiz.FeiraRota = { analisar, carregar, carregarTudo, rotaPelasRuas, km, NOME_COR };
+  raiz.FeiraRota = { analisar, carregar, carregarTudo, rotaPelasRuas, km, NOME_COR, EQUIPES, equipeDe };
 })(this);

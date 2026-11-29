@@ -6,7 +6,7 @@
 <title>{NOME} · Teste com vídeo</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;600&display=swap">
-<link rel="stylesheet" href="comum.css?v=1411">
+<link rel="stylesheet" href="comum.css?v=1416">
 <style>
 .wrap{max-width:1500px;margin:0 auto;padding:16px 16px 32px;display:flex;flex-direction:column;gap:16px}
 header{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
@@ -102,7 +102,7 @@ label.chk input{width:18px;height:18px}
           <label class="label" for="local">Onde o vídeo foi gravado</label>
           <select id="local"></select>
         </div>
-        <label class="chk"><input type="checkbox" id="enviarPainel"> Enviar ocorrências ao painel</label>
+        <label class="chk"><input type="checkbox" id="enviarPainel" checked> Enviar ocorrências ao painel</label>
         <p class="note" style="margin:0">Com isso ligado, cada achado vira um ponto no mapa do painel, com foto.</p>
       </div>
       <div class="card">
@@ -114,8 +114,8 @@ label.chk input{width:18px;height:18px}
   <p class="note">Protótipo do Desafio Cidade do Amanhã. Nenhum alerta real é enviado aos órgãos.</p>
 </div>
 
-<script src="config.js?v=1411"></script>
-<script src="comum.js?v=1411"></script>
+<script src="config.js?v=1416"></script>
+<script src="comum.js?v=1416"></script>
 <script src="https://cdn.jsdelivr.net/npm/@tensorflow/tfjs@1.3.1/dist/tf.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@teachablemachine/image@0.8/dist/teachablemachine-image.min.js"></script>
 <script>
@@ -260,9 +260,8 @@ label.chk input{width:18px;height:18px}
     if(!melhor){ ultimo = { nome: null, n: 0 }; return; }
     const chave = melhor.cat.titulo;
     if(ultimo.nome === chave) ultimo.n++; else ultimo = { nome: chave, n: 1 };
-    if(ultimo.n < 2) return;
     const t = video.currentTime;
-    if(visto[chave] != null && t - visto[chave] < 4) return;
+    if(visto[chave] != null && Math.abs(t - visto[chave]) < 3) return;
     visto[chave] = t; ultimo = { nome: null, n: 0 };
     registrar(melhor, t);
   }
