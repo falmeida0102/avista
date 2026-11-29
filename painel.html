@@ -94,7 +94,7 @@ ul.lista time{font:400 12px var(--f-mono);color:var(--muted)}
   try{ new QRCode($("qr"), { text: urlCamera, width: 160, height: 160 }); }catch(e){ $("qr").hidden = true; }
 
   const mapa = L.map("mapa").setView([-12.2580, -38.9580], 13);
-  L.tileLayer("https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png", { maxZoom: 19, subdomains: "abcd", attribution: "© OpenStreetMap © CARTO" }).addTo(mapa);
+  L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", { maxZoom: 19, attribution: "© OpenStreetMap" }).addTo(mapa);
   const camada = L.layerGroup().addTo(mapa);
 
   $("som").addEventListener("click", () => {

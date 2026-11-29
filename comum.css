@@ -40,3 +40,4 @@ select{font:500 13px var(--f-body);padding:8px 10px;border-radius:4px;border:1px
 .leaflet-control-attribution{background:rgba(11,14,18,.8)!important;color:#8C97A5!important}
 .leaflet-control-attribution a{color:#8C97A5!important}
 .leaflet-bar a{background:#12161C;color:#DCE3EB;border-color:#252C36}
+.leaflet-tile-pane{filter:invert(1) hue-rotate(180deg) brightness(.9) contrast(.9) saturate(.35)}
