@@ -60,7 +60,8 @@ label.chk input{width:18px;height:18px}
     <section class="palco" aria-label="Vídeo analisado pela IA">
       <div class="tela" id="telaBox">
         <div class="alerta" id="alerta" hidden></div>
-        <canvas id="tela" width="1280" height="720" aria-label="Vídeo com as marcações da IA"></canvas>
+        <video id="vid" playsinline muted style="position:absolute;inset:0;width:100%;height:100%;object-fit:contain;display:block;background:#05070A"></video>
+        <canvas id="tela" width="1280" height="720" aria-label="Marcações da IA sobre o vídeo" style="pointer-events:none"></canvas>
         <div class="status" id="status" hidden>
           <span class="pill"><i></i>CAM 02 · IA analisando</span>
           <span class="pill" id="pillLocal">Feira de Santana</span>
@@ -133,9 +134,9 @@ label.chk input{width:18px;height:18px}
   $("local").addEventListener("change", () => { $("pillLocal").textContent = LOCAIS[+$("local").value].nome; });
 
   const tela = $("tela"), ctx = tela.getContext("2d");
-  const video = document.createElement("video"); video.muted = true; video.playsInline = true;
+  const video = $("vid");
   const ia = document.createElement("canvas"); ia.width = 224; ia.height = 224; const ictx = ia.getContext("2d");
-  let modelo = null, caixas = [], ultimo = { nome: null, n: 0 }, visto = {}, achados = [], analisando = false;
+  let ciclo = 0, modelo = null, caixas = [], ultimo = { nome: null, n: 0 }, visto = {}, achados = [], analisando = false;
 
   function ia_estado(cls, t){ $("dotIA").className = "dot " + cls; $("txtIA").textContent = t; }
 
@@ -151,15 +152,14 @@ label.chk input{width:18px;height:18px}
     const f = $("arquivo").files[0]; if(!f) return;
     video.src = URL.createObjectURL(f);
     video.onloadedmetadata = () => {
-      tela.width = video.videoWidth || 1280; tela.height = video.videoHeight || 720;
-      const box = $("telaBox"), proporcao = tela.width / tela.height;
-      box.style.aspectRatio = tela.width + " / " + tela.height;
+      const box = $("telaBox"), proporcao = (video.videoWidth || 16) / (video.videoHeight || 9);
+      box.style.aspectRatio = (video.videoWidth || 16) + " / " + (video.videoHeight || 9);
       box.style.width = `min(100%, calc(78vh * ${proporcao.toFixed(4)}))`;
       $("pillLocal").textContent = (proporcao < 1 ? "Vídeo em pé · " : "Vídeo deitado · ") + LOCAIS[+$("local").value].nome;
       $("vazio").hidden = true; $("status").hidden = false; $("agora").hidden = false;
       $("play").disabled = false; $("reiniciar").disabled = false; $("salvarQuadro").disabled = false;
       reset(); video.play(); $("play").textContent = "Pausar";
-      desenhar(); analisar();
+      requestAnimationFrame(() => { ajustarCamada(); desenharOverlay(); }); desenhar(); analisar();
     };
   });
   $("play").addEventListener("click", () => { if(video.paused){ video.play(); $("play").textContent = "Pausar"; } else { video.pause(); $("play").textContent = "Continuar"; } });
@@ -171,31 +171,38 @@ label.chk input{width:18px;height:18px}
     c.getContext("2d").drawImage(video, 0, 0);
     c.toBlob(b => { const a = document.createElement("a"); a.href = URL.createObjectURL(b); a.download = "quadro-" + String(++nQuadro).padStart(3, "0") + ".jpg"; document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 2000); }, "image/jpeg", 0.9);
   });
-  function reset(){ achados = []; visto = {}; caixas = []; ultimo = { nome: null, n: 0 }; renderLista(); }
+  function reset(){ achados = []; visto = {}; caixas = []; if(tela.width) desenharOverlay(); ultimo = { nome: null, n: 0 }; renderLista(); }
   function mmss(s){ s = Math.max(0, Math.floor(s)); return String(Math.floor(s / 60)).padStart(2, "0") + ":" + String(s % 60).padStart(2, "0"); }
 
-  function desenhar(){
-    if(video.readyState >= 2){
-      ctx.drawImage(video, 0, 0, tela.width, tela.height);
-      const lw = Math.max(3, tela.width / 260), fs = Math.max(16, tela.width / 48);
-      if(video.videoHeight > video.videoWidth){
-        const w = tela.width, h = tela.height, s = w * 0.6;
-        ctx.save(); ctx.setLineDash([14, 10]); ctx.strokeStyle = "rgba(111,177,255,.9)"; ctx.lineWidth = Math.max(3, w / 300);
-        ctx.strokeRect(w * 0.2, h * 0.5625, s, s); ctx.restore();
-        ctx.font = `700 ${Math.max(18, w / 24)}px Inter, sans-serif`; ctx.fillStyle = "rgba(111,177,255,.95)";
-        ctx.fillText("ÁREA ANALISADA PELA IA", w * 0.2, h * 0.5625 - 10);
-      }
-      caixas.forEach(b => {
-        const cor = CORES[b.cor];
-        ctx.strokeStyle = cor; ctx.lineWidth = lw; ctx.strokeRect(b.x, b.y, b.w, b.h);
-        ctx.font = `700 ${fs}px Inter, sans-serif`;
-        const txt = `${b.titulo} ${b.pct}%`, tw = ctx.measureText(txt).width + fs;
-        ctx.fillStyle = cor; ctx.fillRect(b.x, b.y, tw, fs * 1.6);
-        ctx.fillStyle = b.cor === "amarelo" ? "#1C2430" : "#fff"; ctx.fillText(txt, b.x + fs / 2, b.y + fs * 1.15);
-      });
-      $("pillTempo").textContent = mmss(video.currentTime);
-      $("prog").style.width = (video.duration ? video.currentTime / video.duration * 100 : 0) + "%";
+  // Camada transparente por cima do vídeo: só é redesenhada quando a IA responde
+  function ajustarCamada(){
+    const box = $("telaBox"), r = window.devicePixelRatio || 1;
+    tela.width = Math.round(box.clientWidth * r); tela.height = Math.round(box.clientHeight * r);
+  }
+  window.addEventListener("resize", () => { ajustarCamada(); desenharOverlay(); });
+  function desenharOverlay(){
+    const W = tela.width, H = tela.height, vw = video.videoWidth || 1, vh = video.videoHeight || 1, k = W / vw;
+    ctx.clearRect(0, 0, W, H);
+    const lw = Math.max(2, W / 260), fs = Math.max(12, W / 40);
+    if(vh > vw){
+      const s = vw * 0.6 * k;
+      ctx.save(); ctx.setLineDash([10, 8]); ctx.strokeStyle = "rgba(111,177,255,.9)"; ctx.lineWidth = lw;
+      ctx.strokeRect(vw * 0.2 * k, vh * 0.5625 * k, s, s); ctx.restore();
+      ctx.font = `700 ${fs}px Inter, sans-serif`; ctx.fillStyle = "rgba(111,177,255,.95)";
+      ctx.fillText("ÁREA ANALISADA PELA IA", vw * 0.2 * k, vh * 0.5625 * k - 8);
     }
+    caixas.forEach(b => {
+      const x = b.x * k + 4, y = b.y * k + 4, w = b.w * k - 8, h = b.h * k - 8, cor = CORES[b.cor];
+      ctx.strokeStyle = cor; ctx.lineWidth = lw * 1.4; ctx.strokeRect(x, y, w, h);
+      ctx.font = `700 ${fs}px Inter, sans-serif`;
+      const txt = `${b.titulo} ${b.pct}%`, tw = ctx.measureText(txt).width + fs;
+      ctx.fillStyle = cor; ctx.fillRect(x, y, tw, fs * 1.6);
+      ctx.fillStyle = b.cor === "amarelo" ? "#1C2430" : "#fff"; ctx.fillText(txt, x + fs / 2, y + fs * 1.15);
+    });
+  }
+  function desenhar(){
+    $("pillTempo").textContent = mmss(video.currentTime);
+    $("prog").style.width = (video.duration ? video.currentTime / video.duration * 100 : 0) + "%";
     if(!video.ended) requestAnimationFrame(desenhar);
     else { $("play").textContent = "Continuar"; }
   }
@@ -214,23 +221,25 @@ label.chk input{width:18px;height:18px}
         // Vídeo em pé (celular no carro): a IA olha o asfalto à frente do carro
         const empe = vh > vw;
         const geral = empe ? await classificar(vw * 0.2, vh * 0.5625, vw * 0.6, vw * 0.6) : await classificar((vw - lado) / 2, (vh - lado) / 2, lado, lado);
-        const novas = [];
-        if($("grade").checked){
+        let novas = caixas;
+        if($("grade").checked && (++ciclo % 2 === 0)){
+          novas = [];
           const cols = 3, rows = 2, tw = vw / cols, th = empe ? vw / cols : vh / rows, y0 = empe ? Math.min(vh * 0.5625, vh - 2 * th) : 0;
           for(let r = 0; r < rows; r++) for(let c = 0; c < cols; c++){
+            await new Promise(requestAnimationFrame);
             const t = await classificar(c * tw, y0 + r * th, tw, th);
             const cat = U.categoriaDaClasse(t.className);
             if(!cat.ignorar && t.probability >= C.LIMIAR){
-              const sx = tela.width / vw, sy = tela.height / vh;
-              novas.push({ x: c * tw * sx + 6, y: (y0 + r * th) * sy + 6, w: tw * sx - 12, h: th * sy - 12, cor: cat.cor, titulo: cat.titulo, pct: Math.round(t.probability * 100) });
+              novas.push({ x: c * tw, y: y0 + r * th, w: tw, h: th, cor: cat.cor, titulo: cat.titulo, pct: Math.round(t.probability * 100) });
             }
           }
         }
-        caixas = novas;
+        if(!$("grade").checked) novas = [];
+        caixas = novas; desenharOverlay();
         mostrarAgora(geral, novas);
         avaliar(geral, novas);
       }catch(e){ /* segue */ }
-      await espera(C.INTERVALO_MS);
+      await espera(Math.max(C.INTERVALO_MS, 500));
     }
     analisando = false;
   }
@@ -269,8 +278,8 @@ label.chk input{width:18px;height:18px}
   }
   function registrar(m, t){
     alertar(`${m.cat.titulo.toUpperCase()} DETECTADO · ${m.pct}%`);
-    const mini = document.createElement("canvas"); mini.width = 320; mini.height = Math.round(320 * tela.height / tela.width);
-    mini.getContext("2d").drawImage(tela, 0, 0, mini.width, mini.height);
+    const mini = document.createElement("canvas"); mini.width = 320; mini.height = Math.round(320 * (video.videoHeight || 9) / (video.videoWidth || 16));
+    const mc = mini.getContext("2d"); mc.drawImage(video, 0, 0, mini.width, mini.height); mc.drawImage(tela, 0, 0, mini.width, mini.height);
     const item = { titulo: m.cat.titulo, cor: m.cat.cor || "verde", orgao: m.cat.orgao || "Triagem do 156", acao: m.cat.acao || "", pct: m.pct, t, foto: mini.toDataURL("image/jpeg", 0.75), classe: m.classe };
     achados.unshift(item); renderLista();
     if($("enviarPainel").checked) enviar(item, mini);
