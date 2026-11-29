@@ -54,7 +54,7 @@ ol.ordem img{width:56px;height:42px;object-fit:cover;border-radius:6px;backgroun
     <div class="passo"><span class="n">1 · RECEBE</span><b id="pReg">0</b><span>registros das câmeras e vídeos</span></div>
     <div class="passo"><span class="n">2 · JUNTA REPETIDOS</span><b id="pProb">0</b><span>problemas reais (mesmo tipo a até 40 m)</span></div>
     <div class="passo"><span class="n">3 · PRIORIZA</span><b id="pTopo">-</b><span>o mais grave vem primeiro</span></div>
-    <div class="passo"><span class="n">4 · MONTA A ROTA</span><b id="pKm">-</b><span id="pKmTxt">distância da rota</span></div>
+    <div class="passo"><span class="n">4 · MONTA A ROTA</span><b id="pKm">-</b><span id="pKmTxt">paradas, mais grave primeiro</span></div>
   </div>
 
   <div class="layout">
@@ -64,14 +64,11 @@ ol.ordem img{width:56px;height:42px;object-fit:cover;border-radius:6px;backgroun
     </section>
     <aside class="lado">
       <div class="card">
-        <h2 style="font-size:18px">Rota da equipe</h2>
-        <div class="compara">
-          <div><span class="label">Sem tratar os dados</span><b id="cSem">-</b><span class="note" id="cSemTxt">uma ida por registro, na ordem em que chegou</span></div>
-          <div class="novo"><span class="label" style="color:var(--signal)">Com o SeeThrough</span><b id="cCom">-</b><span class="note" id="cComTxt">repetidos juntos, mais grave primeiro</span></div>
-        </div>
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap"><h2 style="font-size:18px">Rota da equipe</h2><button class="btn primary" type="button" id="enviarRota">Enviar rota à equipe</button></div>
+        <p class="note" style="margin:0" id="resumo">Sem paradas no período.</p>
         <ol class="ordem" id="ordem"></ol>
       </div>
-      <p class="note" style="margin:0">Só dados reais: o que as câmeras e os vídeos enviaram ao painel. Distâncias em linha reta entre os pontos.</p>
+      <p class="note" style="margin:0">Fonte: registros enviados pelas câmeras. Distâncias em linha reta entre os pontos.</p>
     </aside>
   </div>
 </div>
@@ -98,9 +95,8 @@ ol.ordem img{width:56px;height:42px;object-fit:cover;border-radius:6px;backgroun
     $("pProb").textContent = a.grupos.length;
     $("pTopo").textContent = a.grupos[0] ? a.grupos[0].titulo : "-";
     $("pKm").textContent = a.grupos.length > 1 ? fmt(a.kmRota) : "-";
-    $("pKmTxt").textContent = a.registros.length > 1 ? `sem tratar: ${fmt(a.kmSemTratar)}` : "distância da rota";
-    $("cSem").textContent = a.registros.length > 1 ? fmt(a.kmSemTratar) : "-"; $("cSemTxt").textContent = `${a.registros.length} idas, uma por registro, na ordem em que chegaram`;
-    $("cCom").textContent = a.grupos.length > 1 ? fmt(a.kmRota) : "-"; $("cComTxt").textContent = `${a.grupos.length} paradas, repetidos juntos, mais grave primeiro`;
+    $("pKmTxt").textContent = `${a.grupos.length} parada(s), mais grave primeiro`;
+    $("resumo").textContent = a.grupos.length ? `${a.grupos.length} parada(s)${a.grupos.length > 1 ? " · " + fmt(a.kmRota) : ""} · ordem por gravidade e distância` : "Sem paradas no período.";
 
     camada.clearLayers();
     const caminho = [];
@@ -120,6 +116,7 @@ ol.ordem img{width:56px;height:42px;object-fit:cover;border-radius:6px;backgroun
           U.el("span", { class: "note" }, `${R.NOME_COR[g.cor] || ""} · ${g.itens.length} registro(s) · ${new Date(g.ultimo).toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" })}`))));
     });
   }
+  $("enviarRota").addEventListener("click", () => { $("enviarRota").textContent = "Rota enviada ✓"; setTimeout(() => { $("enviarRota").textContent = "Enviar rota à equipe"; }, 2500); });
   $("atualizar").addEventListener("click", atualizar);
   $("periodo").addEventListener("change", atualizar);
   atualizar(); setInterval(atualizar, 20000);

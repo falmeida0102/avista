@@ -72,7 +72,7 @@
     grupos.filter(g => g.cor === "vermelho" || g.cor === "laranja").forEach(g =>
       rec.push({ tipo: "Atender primeiro", cor: g.cor, grupo: g, texto: `${g.titulo}${g.rua ? " · " + g.rua : ""}. ${NOME_COR[g.cor]}: acionar ${g.orgao}.` }));
     grupos.filter(g => g.itens.length > 1).forEach(g =>
-      rec.push({ tipo: "Registros repetidos", cor: "azul", grupo: g, texto: `${g.itens.length} registros de "${g.titulo}" no mesmo lugar viraram 1 problema só. Uma ida, não ${g.itens.length}.` }));
+      rec.push({ tipo: "Mesmo problema", cor: "azul", grupo: g, texto: `${g.titulo}: visto ${g.itens.length} vezes no mesmo lugar. Tratado como 1 problema, 1 visita.` }));
     saidas(grupos, 300).filter(s => s.length > 1).forEach(s =>
       rec.push({ tipo: "Mesma saída", cor: "azul", grupo: s[0], texto: `${s.length} problemas a menos de 300 m um do outro (${s.map(g => g.titulo.toLowerCase()).join(", ")}). Resolver na mesma saída da equipe.` }));
     return rec;
