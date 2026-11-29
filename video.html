@@ -15,8 +15,10 @@ header{display:flex;justify-content:space-between;align-items:center;gap:12px;fl
 .palco{flex:999 1 720px;min-width:0;display:flex;flex-direction:column;gap:10px}
 .lado{flex:1 1 340px;min-width:0;display:flex;flex-direction:column;gap:12px}
 .card{background:var(--surface);border:1px solid var(--line);border-radius:6px;padding:14px;display:flex;flex-direction:column;gap:10px}
-.tela{position:relative;background:#0E1114;border-radius:6px;overflow:hidden;aspect-ratio:16/9;display:grid;place-items:center}
-#tela{width:100%;height:100%;display:block;object-fit:contain}
+.tela{position:relative;background:#05070A;border-radius:4px;overflow:hidden;aspect-ratio:16/9;width:100%;margin:0 auto;max-height:78vh}
+.alerta{position:absolute;left:50%;top:18%;transform:translateX(-50%);background:var(--amarelo);color:#0B0E12;font:800 clamp(15px,2vw,22px) var(--f-body);letter-spacing:.03em;padding:10px 16px;border-radius:4px;box-shadow:0 8px 30px rgba(0,0,0,.5);max-width:90%;text-align:center;z-index:5}
+.tela.pisca{box-shadow:0 0 0 4px var(--amarelo) inset}
+#tela{position:absolute;inset:0;width:100%;height:100%;display:block}
 .vazio{position:absolute;inset:0;display:grid;place-items:center;text-align:center;color:#E6E9ED;padding:24px}
 .vazio div{display:flex;flex-direction:column;gap:12px;align-items:center;max-width:440px}
 .vazio p{margin:0;color:#C3CAD2}
@@ -56,7 +58,8 @@ label.chk input{width:18px;height:18px}
 
   <div class="layout">
     <section class="palco" aria-label="Vídeo analisado pela IA">
-      <div class="tela">
+      <div class="tela" id="telaBox">
+        <div class="alerta" id="alerta" hidden></div>
         <canvas id="tela" width="1280" height="720" aria-label="Vídeo com as marcações da IA"></canvas>
         <div class="status" id="status" hidden>
           <span class="pill"><i></i>CAM 02 · IA analisando</span>
@@ -149,6 +152,10 @@ label.chk input{width:18px;height:18px}
     video.src = URL.createObjectURL(f);
     video.onloadedmetadata = () => {
       tela.width = video.videoWidth || 1280; tela.height = video.videoHeight || 720;
+      const box = $("telaBox"), proporcao = tela.width / tela.height;
+      box.style.aspectRatio = tela.width + " / " + tela.height;
+      box.style.width = `min(100%, calc(78vh * ${proporcao.toFixed(4)}))`;
+      $("pillLocal").textContent = (proporcao < 1 ? "Vídeo em pé · " : "Vídeo deitado · ") + LOCAIS[+$("local").value].nome;
       $("vazio").hidden = true; $("status").hidden = false; $("agora").hidden = false;
       $("play").disabled = false; $("reiniciar").disabled = false; $("salvarQuadro").disabled = false;
       reset(); video.play(); $("play").textContent = "Pausar";
@@ -171,6 +178,13 @@ label.chk input{width:18px;height:18px}
     if(video.readyState >= 2){
       ctx.drawImage(video, 0, 0, tela.width, tela.height);
       const lw = Math.max(3, tela.width / 260), fs = Math.max(16, tela.width / 48);
+      if(video.videoHeight > video.videoWidth){
+        const w = tela.width, h = tela.height, s = w * 0.6;
+        ctx.save(); ctx.setLineDash([14, 10]); ctx.strokeStyle = "rgba(111,177,255,.9)"; ctx.lineWidth = Math.max(3, w / 300);
+        ctx.strokeRect(w * 0.2, h * 0.5625, s, s); ctx.restore();
+        ctx.font = `700 ${Math.max(18, w / 24)}px Inter, sans-serif`; ctx.fillStyle = "rgba(111,177,255,.95)";
+        ctx.fillText("ÁREA ANALISADA PELA IA", w * 0.2, h * 0.5625 - 10);
+      }
       caixas.forEach(b => {
         const cor = CORES[b.cor];
         ctx.strokeStyle = cor; ctx.lineWidth = lw; ctx.strokeRect(b.x, b.y, b.w, b.h);
@@ -247,7 +261,14 @@ label.chk input{width:18px;height:18px}
     registrar(melhor, t);
   }
 
+  let alertaT = null;
+  function alertar(txt){
+    const a = $("alerta"), box = $("telaBox");
+    a.textContent = txt; a.hidden = false; box.classList.add("pisca");
+    clearTimeout(alertaT); alertaT = setTimeout(() => { a.hidden = true; box.classList.remove("pisca"); }, 2200);
+  }
   function registrar(m, t){
+    alertar(`${m.cat.titulo.toUpperCase()} DETECTADO · ${m.pct}%`);
     const mini = document.createElement("canvas"); mini.width = 320; mini.height = Math.round(320 * tela.height / tela.width);
     mini.getContext("2d").drawImage(tela, 0, 0, mini.width, mini.height);
     const item = { titulo: m.cat.titulo, cor: m.cat.cor || "verde", orgao: m.cat.orgao || "Triagem do 156", acao: m.cat.acao || "", pct: m.pct, t, foto: mini.toDataURL("image/jpeg", 0.75), classe: m.classe };
