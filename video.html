@@ -6,7 +6,7 @@
 <title>{NOME} · Teste com vídeo</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;600&display=swap">
-<link rel="stylesheet" href="comum.css">
+<link rel="stylesheet" href="comum.css?v=1411">
 <style>
 .wrap{max-width:1500px;margin:0 auto;padding:16px 16px 32px;display:flex;flex-direction:column;gap:16px}
 header{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
@@ -51,19 +51,19 @@ label.chk input{width:18px;height:18px}
       <div><b data-nome>Feira Resolve</b><small>Teste com vídeo · SeeThrough</small></div>
     </div>
     <div class="row">
-      <span class="chip"><span class="dot" id="dotIA"></span><span id="txtIA">IA: carregando…</span></span>
+      <span class="chip"><span class="dot" id="dotIA"></span><span id="txtIA">Detector: carregando…</span></span>
     </div>
   </header>
 <nav class="abas" data-abas aria-label="Telas do SeeThrough"></nav>
 
   <div class="layout">
-    <section class="palco" aria-label="Vídeo analisado pela IA">
+    <section class="palco" aria-label="Vídeo em análise">
       <div class="tela" id="telaBox">
         <div class="alerta" id="alerta" hidden></div>
         <video id="vid" playsinline muted style="position:absolute;inset:0;width:100%;height:100%;object-fit:contain;display:block;background:#05070A"></video>
-        <canvas id="tela" width="1280" height="720" aria-label="Marcações da IA sobre o vídeo" style="pointer-events:none"></canvas>
+        <canvas id="tela" width="1280" height="720" aria-label="Marcações sobre o vídeo" style="pointer-events:none"></canvas>
         <div class="status" id="status" hidden>
-          <span class="pill"><i></i>CAM 02 · IA analisando</span>
+          <span class="pill"><i></i>CAM 02 · ANALISANDO</span>
           <span class="pill" id="pillLocal">Feira de Santana</span>
           <span class="pill" id="pillTempo">00:00</span>
         </div>
@@ -73,7 +73,7 @@ label.chk input{width:18px;height:18px}
         <div class="vazio" id="vazio">
           <div>
             <h2 style="font-size:26px">Escolha um vídeo gravado em Feira</h2>
-            <p>Grave com o celular uma rua com lixo, entulho ou buraco, passando de carro ou a pé. A IA vai analisar cada parte da imagem enquanto o vídeo toca.</p>
+            <p>Grave com o celular uma rua com lixo, entulho ou buraco, passando de carro ou a pé. O sistema analisa o asfalto enquanto o vídeo toca.</p>
           </div>
         </div>
       </div>
@@ -84,7 +84,7 @@ label.chk input{width:18px;height:18px}
         <button class="btn" id="play" type="button" disabled>Pausar</button>
         <button class="btn" id="reiniciar" type="button" disabled>Recomeçar</button>
         <button class="btn" id="salvarQuadro" type="button" disabled>Salvar quadro (para treinar)</button>
-        <label class="chk"><input type="checkbox" id="grade" checked> Marcar onde está o problema</label>
+        <label class="chk"><input type="checkbox" id="grade" checked> Marcar a ocorrência na imagem</label>
       </div>
     </section>
 
@@ -102,20 +102,20 @@ label.chk input{width:18px;height:18px}
           <label class="label" for="local">Onde o vídeo foi gravado</label>
           <select id="local"></select>
         </div>
-        <label class="chk"><input type="checkbox" id="enviarPainel"> Enviar o que a IA achar para o painel</label>
+        <label class="chk"><input type="checkbox" id="enviarPainel"> Enviar ocorrências ao painel</label>
         <p class="note" style="margin:0">Com isso ligado, cada achado vira um ponto no mapa do painel, com foto.</p>
       </div>
       <div class="card">
-        <h2 style="font-size:18px">O que a IA encontrou</h2>
+        <h2 style="font-size:18px">Ocorrências detectadas</h2>
         <ul class="det" id="lista"><li class="note" style="display:block">Nada ainda. Escolha um vídeo.</li></ul>
       </div>
     </aside>
   </div>
-  <p class="note">Protótipo do Desafio Cidade do Amanhã. A IA classifica a imagem inteira e cada parte dela. Nenhum alerta real é enviado aos órgãos.</p>
+  <p class="note">Protótipo do Desafio Cidade do Amanhã. Nenhum alerta real é enviado aos órgãos.</p>
 </div>
 
-<script src="config.js"></script>
-<script src="comum.js"></script>
+<script src="config.js?v=1411"></script>
+<script src="comum.js?v=1411"></script>
 <script src="https://cdn.jsdelivr.net/npm/@tensorflow/tfjs@1.3.1/dist/tf.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@teachablemachine/image@0.8/dist/teachablemachine-image.min.js"></script>
 <script>
@@ -136,7 +136,7 @@ label.chk input{width:18px;height:18px}
   const tela = $("tela"), ctx = tela.getContext("2d");
   const video = $("vid");
   const ia = document.createElement("canvas"); ia.width = 224; ia.height = 224; const ictx = ia.getContext("2d");
-  let ciclo = 0, modelo = null, caixas = [], ultimo = { nome: null, n: 0 }, visto = {}, achados = [], analisando = false;
+  const LIMIAR_V = 0.8; let ciclo = 0, modelo = null, caixas = [], ultimo = { nome: null, n: 0 }, visto = {}, achados = [], analisando = false;
 
   function ia_estado(cls, t){ $("dotIA").className = "dot " + cls; $("txtIA").textContent = t; }
 
@@ -144,8 +144,9 @@ label.chk input{width:18px;height:18px}
     try{
       const url = C.MODELO_VIDEO_URL || C.MODELO_URL; const base = url.endsWith("/") ? url : url + "/";
       modelo = await tmImage.load(base + "model.json", base + "metadata.json");
-      ia_estado("ok", "IA pronta");
-    }catch(e){ ia_estado("erro", "IA não carregou: confira a internet e o config.js"); }
+      const classes = (modelo.getClassLabels ? modelo.getClassLabels() : []).join(", ");
+      ia_estado("ok", `Detector pronto · ${url.split("/").filter(Boolean).pop()} · ${classes}`);
+    }catch(e){ ia_estado("erro", "Detector não carregou: confira a internet e o config.js"); }
   })();
 
   $("arquivo").addEventListener("change", () => {
@@ -187,9 +188,9 @@ label.chk input{width:18px;height:18px}
     if(vh > vw){
       const s = vw * 0.6 * k;
       ctx.save(); ctx.setLineDash([10, 8]); ctx.strokeStyle = "rgba(111,177,255,.9)"; ctx.lineWidth = lw;
-      ctx.strokeRect(vw * 0.2 * k, vh * 0.5625 * k, s, s); ctx.restore();
+      ctx.strokeRect(3, vh * 0.5625 * k, vw * k - 6, s); ctx.restore();
       ctx.font = `700 ${fs}px Inter, sans-serif`; ctx.fillStyle = "rgba(111,177,255,.95)";
-      ctx.fillText("ÁREA ANALISADA PELA IA", vw * 0.2 * k, vh * 0.5625 * k - 8);
+      ctx.fillText("ÁREA DE ANÁLISE", 6, vh * 0.5625 * k - 8);
     }
     caixas.forEach(b => {
       const x = b.x * k + 4, y = b.y * k + 4, w = b.w * k - 8, h = b.h * k - 8, cor = CORES[b.cor];
@@ -218,21 +219,17 @@ label.chk input{width:18px;height:18px}
       if(!modelo || video.paused || video.readyState < 2){ await espera(250); continue; }
       const vw = video.videoWidth, vh = video.videoHeight, lado = Math.min(vw, vh);
       try{
-        // Vídeo em pé (celular no carro): a IA olha o asfalto à frente do carro
+        // Vídeo em pé (celular no carro): 3 recortes do asfalto, do mesmo tamanho usado no treino
         const empe = vh > vw;
-        const geral = empe ? await classificar(vw * 0.2, vh * 0.5625, vw * 0.6, vw * 0.6) : await classificar((vw - lado) / 2, (vh - lado) / 2, lado, lado);
-        let novas = caixas;
-        if($("grade").checked && (++ciclo % 2 === 0)){
-          novas = [];
-          const cols = 3, rows = 2, tw = vw / cols, th = empe ? vw / cols : vh / rows, y0 = empe ? Math.min(vh * 0.5625, vh - 2 * th) : 0;
-          for(let r = 0; r < rows; r++) for(let c = 0; c < cols; c++){
-            await new Promise(requestAnimationFrame);
-            const t = await classificar(c * tw, y0 + r * th, tw, th);
-            const cat = U.categoriaDaClasse(t.className);
-            if(!cat.ignorar && t.probability >= C.LIMIAR){
-              novas.push({ x: c * tw, y: y0 + r * th, w: tw, h: th, cor: cat.cor, titulo: cat.titulo, pct: Math.round(t.probability * 100) });
-            }
-          }
+        const lado2 = empe ? vw * 0.6 : lado, yTop = empe ? vh * 0.5625 : (vh - lado) / 2;
+        const xs = empe ? [0, vw * 0.2, vw * 0.4] : [(vw - lado) / 2];
+        let geral = null, novas = [];
+        for(const x of xs){
+          if(geral) await new Promise(requestAnimationFrame);
+          const t = await classificar(x, yTop, lado2, lado2);
+          if(!geral || (!U.categoriaDaClasse(t.className).ignorar && t.probability > (U.categoriaDaClasse(geral.className).ignorar ? 0 : geral.probability))) geral = t;
+          const cat = U.categoriaDaClasse(t.className);
+          if(!cat.ignorar && t.probability >= LIMIAR_V) novas.push({ x, y: yTop, w: lado2, h: lado2, cor: cat.cor, titulo: cat.titulo, pct: Math.round(t.probability * 100) });
         }
         if(!$("grade").checked) novas = [];
         caixas = novas; desenharOverlay();
@@ -249,7 +246,7 @@ label.chk input{width:18px;height:18px}
     const cat = U.categoriaDaClasse(geral.className);
     const rot = $("rotulo");
     let alvo = null;
-    if(!cat.ignorar && geral.probability >= C.LIMIAR) alvo = { cat, pct: Math.round(geral.probability * 100) };
+    if(!cat.ignorar && geral.probability >= LIMIAR_V) alvo = { cat, pct: Math.round(geral.probability * 100) };
     else if(novas.length){ const b = novas.slice().sort((a, b) => b.pct - a.pct)[0]; alvo = { cat: { titulo: b.titulo, cor: b.cor }, pct: b.pct }; }
     if(alvo){ rot.textContent = `${alvo.cat.titulo} · ${alvo.pct}%`; rot.style.background = CORES[alvo.cat.cor]; rot.className = "rotulo" + (alvo.cat.cor === "amarelo" ? " alerta" : ""); }
     else { rot.textContent = "Rua sem problema"; rot.style.background = "rgba(14,17,20,.8)"; rot.className = "rotulo"; }
@@ -258,7 +255,7 @@ label.chk input{width:18px;height:18px}
   function avaliar(geral, novas){
     let melhor = null;
     const catG = U.categoriaDaClasse(geral.className);
-    if(!catG.ignorar && geral.probability >= C.LIMIAR) melhor = { cat: catG, pct: Math.round(geral.probability * 100), classe: geral.className };
+    if(!catG.ignorar && geral.probability >= LIMIAR_V) melhor = { cat: catG, pct: Math.round(geral.probability * 100), classe: geral.className };
     else if(novas.length){ const b = novas.slice().sort((a, b) => b.pct - a.pct)[0]; melhor = { cat: U.categoriaDaClasse(b.titulo), pct: b.pct, classe: b.titulo }; }
     if(!melhor){ ultimo = { nome: null, n: 0 }; return; }
     const chave = melhor.cat.titulo;
@@ -293,7 +290,7 @@ label.chk input{width:18px;height:18px}
     const ul = $("lista"); ul.replaceChildren();
     if(!achados.length){ ul.append(U.el("li", { class: "note", style: "display:block" }, "Nada ainda.")); return; }
     achados.forEach(a => {
-      const img = U.el("img", { alt: "Quadro do vídeo onde a IA achou o problema" }); img.src = a.foto;
+      const img = U.el("img", { alt: "Quadro do vídeo com a ocorrência" }); img.src = a.foto;
       const bt = U.el("button", { type: "button", "aria-label": "Voltar o vídeo para " + mmss(a.t) }, mmss(a.t));
       bt.addEventListener("click", () => { video.currentTime = Math.max(0, a.t - 1); });
       ul.append(U.el("li", null, img,

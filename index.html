@@ -6,7 +6,7 @@
 <title>{NOME} · Câmera</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;600&display=swap">
-<link rel="stylesheet" href="comum.css">
+<link rel="stylesheet" href="comum.css?v=1411">
 <style>
 body{min-height:100vh;display:flex;flex-direction:column}
 .top{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;padding:12px max(16px,env(safe-area-inset-left,0px));padding-top:max(12px,env(safe-area-inset-top,0px))}
@@ -53,7 +53,7 @@ video{width:100%;height:100%;object-fit:cover;display:block;position:absolute;in
   <div class="inicio" id="inicio">
     <div>
       <h2>Câmera do veículo</h2>
-      <p class="note" style="margin:0">A IA roda neste celular. Quando ela reconhece um problema, a foto, o tipo e o GPS vão sozinhos para o painel.</p>
+      <p class="note" style="margin:0">Quando a câmera reconhece um problema, a foto, o tipo e a localização vão sozinhos para o painel.</p>
       <button class="btn primary" id="ligar" type="button">Ligar câmera</button>
       <p class="erro" id="erroInicio" hidden></p>
       <a href="video.html" style="color:#6FB1FF">ou testar com um vídeo gravado</a>
@@ -73,8 +73,8 @@ video{width:100%;height:100%;object-fit:cover;display:block;position:absolute;in
   <p class="note" style="margin:0" id="resumo">Enviados: 0</p>
 </div>
 
-<script src="config.js"></script>
-<script src="comum.js"></script>
+<script src="config.js?v=1411"></script>
+<script src="comum.js?v=1411"></script>
 <script src="https://cdn.jsdelivr.net/npm/@tensorflow/tfjs@1.3.1/dist/tf.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@teachablemachine/image@0.8/dist/teachablemachine-image.min.js"></script>
 <script>
@@ -98,7 +98,7 @@ video{width:100%;height:100%;object-fit:cover;display:block;position:absolute;in
     if(!C.MODELO_URL){ erroInicio("Falta o link do modelo do Teachable Machine no config.js."); return; }
     if(!U.topicoValido()){ erroInicio("O TOPICO do config.js precisa ter de 6 a 64 letras, números ou hífen."); return; }
     if(!window.isSecureContext){ erroInicio("Abra este endereço por https://, senão o celular não libera a câmera."); return; }
-    $("ligar").disabled = true; $("ligar").textContent = "Carregando a IA…";
+    $("ligar").disabled = true; $("ligar").textContent = "Carregando o detector…";
     try{
       const base = C.MODELO_URL.endsWith("/") ? C.MODELO_URL : C.MODELO_URL + "/";
       modelo = await tmImage.load(base + "model.json", base + "metadata.json");
