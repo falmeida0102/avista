@@ -16,7 +16,7 @@ header{display:flex;justify-content:space-between;align-items:center;gap:12px;fl
 .lado{flex:1 1 340px;min-width:0;display:flex;flex-direction:column;gap:12px}
 .card{background:var(--surface);border:1px solid var(--line);border-radius:6px;padding:14px;display:flex;flex-direction:column;gap:10px}
 .tela{position:relative;background:#0E1114;border-radius:6px;overflow:hidden;aspect-ratio:16/9;display:grid;place-items:center}
-#tela{width:100%;height:100%;display:block}
+#tela{width:100%;height:100%;display:block;object-fit:contain}
 .vazio{position:absolute;inset:0;display:grid;place-items:center;text-align:center;color:#E6E9ED;padding:24px}
 .vazio div{display:flex;flex-direction:column;gap:12px;align-items:center;max-width:440px}
 .vazio p{margin:0;color:#C3CAD2}
@@ -197,16 +197,18 @@ label.chk input{width:18px;height:18px}
       if(!modelo || video.paused || video.readyState < 2){ await espera(250); continue; }
       const vw = video.videoWidth, vh = video.videoHeight, lado = Math.min(vw, vh);
       try{
-        const geral = await classificar((vw - lado) / 2, (vh - lado) / 2, lado, lado);
+        // Vídeo em pé (celular no carro): a IA olha o asfalto à frente do carro
+        const empe = vh > vw;
+        const geral = empe ? await classificar(vw * 0.2, vh * 0.5625, vw * 0.6, vw * 0.6) : await classificar((vw - lado) / 2, (vh - lado) / 2, lado, lado);
         const novas = [];
         if($("grade").checked){
-          const cols = 3, rows = 2, tw = vw / cols, th = vh / rows;
+          const cols = 3, rows = 2, tw = vw / cols, th = empe ? vw / cols : vh / rows, y0 = empe ? Math.min(vh * 0.5625, vh - 2 * th) : 0;
           for(let r = 0; r < rows; r++) for(let c = 0; c < cols; c++){
-            const t = await classificar(c * tw, r * th, tw, th);
+            const t = await classificar(c * tw, y0 + r * th, tw, th);
             const cat = U.categoriaDaClasse(t.className);
             if(!cat.ignorar && t.probability >= C.LIMIAR){
               const sx = tela.width / vw, sy = tela.height / vh;
-              novas.push({ x: c * tw * sx + 6, y: r * th * sy + 6, w: tw * sx - 12, h: th * sy - 12, cor: cat.cor, titulo: cat.titulo, pct: Math.round(t.probability * 100) });
+              novas.push({ x: c * tw * sx + 6, y: (y0 + r * th) * sy + 6, w: tw * sx - 12, h: th * sy - 12, cor: cat.cor, titulo: cat.titulo, pct: Math.round(t.probability * 100) });
             }
           }
         }
