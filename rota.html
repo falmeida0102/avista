@@ -11,27 +11,24 @@
 <style>
 .wrap{max-width:1500px;margin:0 auto;padding:16px 16px 32px;display:flex;flex-direction:column;gap:14px}
 header{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
-.passos{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
-@media (max-width:900px){.passos{grid-template-columns:repeat(2,minmax(0,1fr))}}
-.passo{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:12px;display:flex;flex-direction:column;gap:2px}
-.passo .n{font:700 12px var(--f-mono);color:var(--signal)}
-.passo b{font:700 26px var(--f-display);font-variant-numeric:tabular-nums}
-.passo span{font-size:13px;color:var(--muted)}
+.kpis{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
+@media (max-width:900px){.kpis{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.kpi{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:12px;display:flex;flex-direction:column;gap:2px}
+.kpi b{font:700 30px var(--f-display);font-variant-numeric:tabular-nums}
+.kpi.destaque{background:var(--marca);border-color:var(--marca);color:#fff}
+.kpi.destaque .label,.kpi.destaque .note{color:#C9D8EC}
 .layout{display:flex;flex-wrap:wrap;gap:14px;align-items:flex-start}
 .mapa-box{flex:999 1 620px;min-width:0;background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:12px;position:relative}
-#mapa{height:580px;border-radius:8px}
-.vazio{position:absolute;inset:12px;display:grid;place-items:center;text-align:center;background:rgba(243,245,248,.92);border-radius:8px;z-index:500;padding:24px}
+#mapa{height:600px;border-radius:8px}
 .lado{flex:1 1 380px;min-width:0;display:flex;flex-direction:column;gap:12px}
 .card{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:14px;display:flex;flex-direction:column;gap:10px}
-.compara{display:grid;grid-template-columns:1fr 1fr;gap:10px}
-.compara div{border-radius:8px;padding:10px;background:var(--surface2)}
-.compara b{font:700 24px var(--f-display);display:block}
-.compara .novo{background:#E6F0FA}
-ol.ordem{margin:0;padding:0;list-style:none;max-height:330px;overflow:auto}
-ol.ordem li{display:grid;grid-template-columns:28px 56px minmax(0,1fr);gap:10px;align-items:center;padding:7px 0;border-bottom:1px solid var(--line);font-size:14px}
-ol.ordem img{width:56px;height:42px;object-fit:cover;border-radius:6px;background:var(--surface2)}
+ol.ordem{margin:0;padding:0;list-style:none;max-height:430px;overflow:auto}
+ol.ordem li{display:grid;grid-template-columns:28px 56px minmax(0,1fr);gap:10px;align-items:center;padding:8px 0;border-bottom:1px solid var(--line);font-size:14px}
+ol.ordem img,ol.ordem .semfoto{width:56px;height:42px;object-fit:cover;border-radius:6px;background:var(--surface2);display:grid;place-items:center;font:600 10px var(--f-body);color:var(--muted);text-align:center}
+ol.ordem li.novo{background:#FFF7E0}
 .num{width:24px;height:24px;border-radius:50%;background:var(--marca);color:#fff;display:grid;place-items:center;font:700 12px var(--f-mono)}
-.pin{width:26px;height:26px;border-radius:50%;display:grid;place-items:center;font:700 12px var(--f-mono);color:#fff;border:2px solid #fff;box-shadow:0 1px 3px rgba(0,0,0,.35)}
+.pin{width:28px;height:28px;border-radius:50%;display:grid;place-items:center;font:700 12px var(--f-mono);color:#fff;border:2px solid #fff;box-shadow:0 1px 3px rgba(0,0,0,.35)}
+.aviso{position:absolute;left:24px;top:24px;z-index:600;background:var(--amarelo);color:#1C2430;font-weight:700;padding:10px 14px;border-radius:8px;box-shadow:0 4px 14px rgba(0,0,0,.2)}
 .row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
 </style>
 </head>
@@ -40,35 +37,33 @@ ol.ordem img{width:56px;height:42px;object-fit:cover;border-radius:6px;backgroun
   <header>
     <div class="brand">
       <div class="mark" aria-hidden="true"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#FFFFFF" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7h3l2-3h8l2 3h3v12H3z"/><circle cx="12" cy="13" r="4"/></svg></div>
-      <div><b data-nome>SeeThrough</b><small>Rotas · com o que as câmeras viram</small></div>
+      <div><b data-nome>SeeThrough</b><small>Rota da equipe · atualiza sozinha</small></div>
     </div>
     <div class="row">
-      <label class="label" for="periodo">Período</label>
-      <select id="periodo" style="width:auto"><option value="3">Últimas 3 h</option><option value="12">Últimas 12 h</option><option value="24" selected>Últimas 24 h</option></select>
-      <button class="btn" id="atualizar" type="button">Atualizar</button>
+      <span class="chip"><span class="dot" id="dotVivo"></span><span id="txtVivo">Conectando…</span></span>
+      <button class="btn primary" type="button" id="enviarRota">Enviar rota à equipe</button>
     </div>
   </header>
 <nav class="abas" data-abas aria-label="Telas do SeeThrough"></nav>
 
-  <div class="passos" aria-label="Como os dados são tratados">
-    <div class="passo"><span class="n">1 · RECEBE</span><b id="pReg">0</b><span>registros das câmeras e vídeos</span></div>
-    <div class="passo"><span class="n">2 · JUNTA REPETIDOS</span><b id="pProb">0</b><span>problemas reais (mesmo tipo a até 40 m)</span></div>
-    <div class="passo"><span class="n">3 · PRIORIZA</span><b id="pTopo">-</b><span>o mais grave vem primeiro</span></div>
-    <div class="passo"><span class="n">4 · MONTA A ROTA</span><b id="pKm">-</b><span id="pKmTxt">paradas, mais grave primeiro</span></div>
+  <div class="kpis">
+    <div class="kpi"><span class="label">Paradas</span><b id="kParadas">-</b><span class="note" id="kParadasTxt">problemas na rota</span></div>
+    <div class="kpi destaque"><span class="label">Trajeto</span><b id="kKm">-</b><span class="note">pelas ruas</span></div>
+    <div class="kpi destaque"><span class="label">Tempo de deslocamento</span><b id="kMin">-</b><span class="note">de carro, sem contar o serviço</span></div>
+    <div class="kpi"><span class="label">Primeira parada</span><b id="kPrimeira" style="font-size:20px">-</b><span class="note">o mais grave vem primeiro</span></div>
   </div>
 
   <div class="layout">
     <section class="mapa-box" aria-label="Mapa da rota">
       <div id="mapa"></div>
-      <div class="vazio" id="vazio"><div><h2 style="font-size:20px">Nenhum registro ainda</h2><p class="note" style="font-size:14px;margin:8px 0 0">Use a aba <b>Câmera</b> ou <b>Vídeo</b>. Cada problema detectado aparece aqui e entra na rota.</p></div></div>
+      <div class="aviso" id="aviso" hidden></div>
     </section>
     <aside class="lado">
       <div class="card">
-        <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap"><h2 style="font-size:18px">Rota da equipe</h2><button class="btn primary" type="button" id="enviarRota">Enviar rota à equipe</button></div>
-        <p class="note" style="margin:0" id="resumo">Sem paradas no período.</p>
-        <ol class="ordem" id="ordem"></ol>
+        <h2 style="font-size:18px">Ordem das paradas</h2>
+        <ol class="ordem" id="ordem"><li class="note" style="display:block">Carregando…</li></ol>
       </div>
-      <p class="note" style="margin:0">Fonte: registros enviados pelas câmeras. Distâncias em linha reta entre os pontos.</p>
+      <p class="note" style="margin:0">Paradas: o que as câmeras detectam + casos noticiados em Feira (com fonte). Caminho pelas ruas: OpenStreetMap / OSRM.</p>
     </aside>
   </div>
 </div>
@@ -84,42 +79,70 @@ ol.ordem img{width:56px;height:42px;object-fit:cover;border-radius:6px;backgroun
   const mapa = L.map("mapa").setView([-12.2585, -38.9610], 13);
   L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", { maxZoom: 19, attribution: "© OpenStreetMap" }).addTo(mapa);
   const camada = L.layerGroup().addTo(mapa);
-  const fmt = n => n < 1 ? Math.round(n * 1000) + " m" : n.toLocaleString("pt-BR", { maximumFractionDigits: 1 }) + " km";
+  const fmtKm = n => n < 1 ? Math.round(n * 1000) + " m" : n.toLocaleString("pt-BR", { maximumFractionDigits: 1 }) + " km";
+  const fmtMin = m => m < 60 ? Math.max(1, Math.round(m)) + " min" : Math.floor(m / 60) + " h " + Math.round(m % 60) + " min";
+  let novos = new Set(), rodando = false, deNovo = false;
 
   async function atualizar(){
-    let regs = [];
-    try{ regs = await R.carregar(U, +$("periodo").value); }catch(e){}
-    const a = R.analisar(regs);
-    $("vazio").hidden = regs.length > 0;
-    $("pReg").textContent = a.registros.length;
-    $("pProb").textContent = a.grupos.length;
-    $("pTopo").textContent = a.grupos[0] ? a.grupos[0].titulo : "-";
-    $("pKm").textContent = a.grupos.length > 1 ? fmt(a.kmRota) : "-";
-    $("pKmTxt").textContent = `${a.grupos.length} parada(s), mais grave primeiro`;
-    $("resumo").textContent = a.grupos.length ? `${a.grupos.length} parada(s)${a.grupos.length > 1 ? " · " + fmt(a.kmRota) : ""} · ordem por gravidade e distância` : "Sem paradas no período.";
+    if(rodando){ deNovo = true; return; } rodando = true;
+    try{
+      const regs = await R.carregarTudo(U, 24);
+      const a = R.analisar(regs);
+      let rota = null; try{ rota = await R.rotaPelasRuas(a.ordem); }catch(e){}
+      const ordem = rota ? rota.ordem : a.ordem;
+      $("kParadas").textContent = ordem.length;
+      $("kParadasTxt").textContent = `${regs.filter(r => r.origem === "camera").length} da câmera · ${regs.filter(r => r.origem === "noticia").length} noticiados`;
+      $("kKm").textContent = rota ? fmtKm(rota.km) : (ordem.length > 1 ? fmtKm(a.kmRota) : "-");
+      $("kMin").textContent = rota ? fmtMin(rota.min) : "-";
+      $("kPrimeira").textContent = ordem[0] ? (ordem[0].rua || ordem[0].titulo) : "-";
 
-    camada.clearLayers();
-    const caminho = [];
-    a.ordem.forEach((g, i) => {
-      caminho.push([g.lat, g.lon]);
-      const icone = L.divIcon({ className: "", html: `<div class="pin" style="background:${CORES[g.cor] || CORES.verde}">${i + 1}</div>`, iconSize: [26, 26], iconAnchor: [13, 13] });
-      L.marker([g.lat, g.lon], { icon: icone }).bindTooltip(`${i + 1}. ${g.titulo} · ${g.itens.length} registro(s)`).addTo(camada);
-    });
-    if(caminho.length > 1) L.polyline(caminho, { color: "#0B4F9C", weight: 4, opacity: .85, dashArray: "8 6" }).addTo(camada);
-    if(caminho.length) mapa.fitBounds(caminho, { padding: [40, 40], maxZoom: 17 });
+      camada.clearLayers();
+      if(rota) L.polyline(rota.linha, { color: "#0B4F9C", weight: 5, opacity: .9 }).addTo(camada);
+      else if(ordem.length > 1) L.polyline(ordem.map(g => [g.lat, g.lon]), { color: "#0B4F9C", weight: 4, dashArray: "8 6" }).addTo(camada);
+      ordem.forEach((g, i) => {
+        const icone = L.divIcon({ className: "", html: `<div class="pin" style="background:${CORES[g.cor] || CORES.verde}">${i + 1}</div>`, iconSize: [28, 28], iconAnchor: [14, 14] });
+        L.marker([g.lat, g.lon], { icon: icone }).bindTooltip(`${i + 1}. ${g.titulo}${g.rua ? " · " + g.rua : ""}`).addTo(camada);
+      });
+      const pts = ordem.map(g => [g.lat, g.lon]);
+      if(pts.length) mapa.fitBounds(pts, { padding: [40, 40], maxZoom: 16 });
 
-    const ol = $("ordem"); ol.replaceChildren();
-    a.ordem.forEach((g, i) => {
-      const img = U.el("img", { alt: "" }); if(g.foto) img.src = g.foto;
-      ol.append(U.el("li", null, U.el("span", { class: "num" }, String(i + 1)), img,
-        U.el("span", { style: "min-width:0" }, U.el("strong", null, g.titulo), U.el("br"),
-          U.el("span", { class: "note" }, `${R.NOME_COR[g.cor] || ""} · ${g.itens.length} registro(s) · ${new Date(g.ultimo).toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" })}`))));
-    });
+      const ol = $("ordem"); ol.replaceChildren();
+      if(!ordem.length) ol.append(U.el("li", { class: "note", style: "display:block" }, "Nenhuma parada."));
+      ordem.forEach((g, i) => {
+        const it = g.itens[g.itens.length - 1];
+        const foto = g.foto ? Object.assign(U.el("img", { alt: "Foto da câmera" }), { src: g.foto }) : U.el("span", { class: "semfoto" }, it.origem === "noticia" ? "notícia" : "sem foto");
+        const quando = it.origem === "noticia" ? null : new Date(g.ultimo).toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" });
+        const info = U.el("span", { class: "note" }, `${R.NOME_COR[g.cor] || ""} · `);
+        if(it.origem === "noticia") info.append(U.el("a", { href: it.url, target: "_blank", rel: "noopener" }, it.fonte));
+        else info.append(`câmera · ${quando}${g.itens.length > 1 ? " · visto " + g.itens.length + "x" : ""}`);
+        const li = U.el("li", null, U.el("span", { class: "num" }, String(i + 1)), foto,
+          U.el("span", { style: "min-width:0" }, U.el("strong", null, g.titulo), g.rua ? U.el("span", null, " · " + g.rua) : null, U.el("br"), info));
+        if(g.itens.some(x => novos.has(x.id))) li.className = "novo";
+        ol.append(li);
+      });
+    }finally{ rodando = false; if(deNovo){ deNovo = false; atualizar(); } }
   }
+
+  // Ao vivo: quando a câmera manda um problema novo, a rota é recalculada
+  function aoVivo(){
+    if(!U.topicoValido()) return;
+    const es = new EventSource(U.urlTopico() + "/sse");
+    es.onopen = () => { $("dotVivo").className = "dot ok"; $("txtVivo").textContent = "Ao vivo"; };
+    es.onerror = () => { $("dotVivo").className = "dot aviso"; $("txtVivo").textContent = "Reconectando…"; };
+    es.onmessage = ev => {
+      let m; try{ m = JSON.parse(ev.data); }catch(e){ return; }
+      if(m.event && m.event !== "message") return;
+      let d = null; try{ d = JSON.parse(m.message); }catch(e){ try{ d = JSON.parse(decodeURIComponent(m.message)); }catch(e2){} }
+      if(!d || d.app !== "avista") return;
+      novos.add(m.id);
+      const av = $("aviso"); av.textContent = `Novo: ${d.titulo} · rota atualizada`; av.hidden = false;
+      setTimeout(() => { av.hidden = true; }, 6000);
+      setTimeout(atualizar, 1500);
+    };
+  }
+
   $("enviarRota").addEventListener("click", () => { $("enviarRota").textContent = "Rota enviada ✓"; setTimeout(() => { $("enviarRota").textContent = "Enviar rota à equipe"; }, 2500); });
-  $("atualizar").addEventListener("click", atualizar);
-  $("periodo").addEventListener("change", atualizar);
-  atualizar(); setInterval(atualizar, 20000);
+  atualizar(); aoVivo();
 })();
 </script>
 </body>

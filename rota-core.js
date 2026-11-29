@@ -4,16 +4,39 @@
   const PESO_COR = { vermelho: 100, laranja: 60, amarelo: 30, verde: 15 };
   const NOME_COR = { vermelho: "Emergência", laranja: "Urgente", amarelo: "Prioritário", verde: "Rotina" };
 
-  // Números reais do Fala Feira 156 em 2025 (Prefeitura de Feira de Santana, jan/2026)
-  const DADOS_156_2025 = {
-    total: 29344,
-    categorias: [
-      ["Iluminação pública", 11711], ["Poluição sonora", 5781], ["Animais mortos", 1244],
-      ["Limpeza de ruas e avenidas", 1129], ["Tapa-buracos", 984], ["Descarte irregular", 665],
-      ["Terreno baldio", 658], ["Bota-fora (entulho)", 617], ["Poda de árvores", 278], ["Abelhas", 252]
-    ],
-    fonte: "Prefeitura de Feira de Santana, balanço do Fala Feira 156 (jan/2026)"
-  };
+  // Casos reais noticiados em Feira de Santana (com fonte). A localização é buscada pelo endereço.
+  const CASOS = [
+    { titulo: "Entulho na via", cor: "amarelo", orgao: "Limpeza urbana", rua: "Transversal da R. Araújo Pinho, Jardim Acácia", busca: ["Rua Araújo Pinho, Feira de Santana", "Jardim Acácia, Feira de Santana"], data: "2025-04-03", fonte: "Jornal Grande Bahia, 03/04/2025", url: "https://jornalgrandebahia.com.br/?p=1241253" },
+    { titulo: "Descarte irregular de lixo", cor: "amarelo", orgao: "Limpeza urbana", rua: "Av. Transnordestina", busca: ["Avenida Transnordestina, Feira de Santana"], data: "2025-09-24", fonte: "Jornal Grande Bahia, 24/09/2025", url: "https://jornalgrandebahia.com.br/2025/09/sesp-de-feira-de-santana-intensifica-fiscalizacao-contra-descarte-irregular-de-lixo-na-avenida-transnordestina/" },
+    { titulo: "Buracos por erosão no asfalto", cor: "amarelo", orgao: "Pavimentação", rua: "Av. Iguatemi, Mangabeira", busca: ["Avenida Iguatemi, Feira de Santana", "Mangabeira, Feira de Santana"], data: "2026-07-06", fonte: "Jornal Grande Bahia, 06/07/2026", url: "https://jornalgrandebahia.com.br/?p=1367376" },
+    { titulo: "Asfalto deteriorado", cor: "amarelo", orgao: "Pavimentação", rua: "R. Alcides Fadigas, Queimadinha", busca: ["Rua Alcides Fadigas, Feira de Santana", "Queimadinha, Feira de Santana"], data: "2025-05-12", fonte: "Jornal Grande Bahia, 12/05/2025", url: "https://jornalgrandebahia.com.br/2025/05/feira-de-santana-rua-alcides-fadigas-no-bairro-queimadinha-necessita-de-recapeamento-asfaltico-alerta-vereador/" },
+    { titulo: "Mato e lixo em terreno", cor: "verde", orgao: "Limpeza urbana", rua: "R. Francolino de Souza Matos Filho, SIM", busca: ["Rua Francolino de Souza Matos Filho, Feira de Santana", "Sim, Feira de Santana"], data: "2026-01-31", fonte: "Jornal Grande Bahia, 31/01/2026", url: "https://jornalgrandebahia.com.br/2026/01/vereador-pede-limpeza-de-canteiros-e-terrenos-baldios-no-bairro-sim-e-cobra-acao-da-prefeitura-de-feira-de-santana-por-risco-a-saude-publica/" },
+    { titulo: "Rua sem pavimento, com lama", cor: "verde", orgao: "Pavimentação", rua: "R. Nilo Peçanha, Tomba", busca: ["Rua Nilo Peçanha, Feira de Santana", "Tomba, Feira de Santana"], data: "2026-03-14", fonte: "Jornal Grande Bahia, 14/03/2026", url: "https://jornalgrandebahia.com.br/2026/03/moradores-do-bairro-tomba-cobram-pavimentacao-da-rua-nilo-pecanha-e-instalacao-de-rede-de-esgoto-em-feira-de-santana/" }
+  ];
+
+  const espera = ms => new Promise(r => setTimeout(r, ms));
+  async function geocodificar(textos){
+    for(const q of textos){
+      const chave = "st-geo-" + q;
+      try{ const c = localStorage.getItem(chave); if(c) return JSON.parse(c); }catch(e){}
+      try{
+        const url = "https://nominatim.openstreetmap.org/search?format=jsonv2&limit=1&countrycodes=br&viewbox=-39.10,-12.13,-38.85,-12.36&bounded=1&q=" + encodeURIComponent(q);
+        const j = await (await fetch(url, { headers: { "Accept-Language": "pt-BR" } })).json();
+        await espera(1100);
+        if(j && j[0]){ const p = { lat: +j[0].lat, lon: +j[0].lon }; try{ localStorage.setItem(chave, JSON.stringify(p)); }catch(e){} return p; }
+      }catch(e){}
+    }
+    return null;
+  }
+  async function casosReais(){
+    const out = [];
+    for(const c of CASOS){
+      const p = await geocodificar(c.busca);
+      if(p) out.push({ id: "caso-" + c.data + c.rua, titulo: c.titulo, cor: c.cor, orgao: c.orgao, lat: p.lat, lon: p.lon, rua: c.rua,
+        hora: Date.parse(c.data), fonte: c.fonte, url: c.url, origem: "noticia", foto: null });
+    }
+    return out;
+  }
 
   function km(a, b){
     const R = 6371, r = Math.PI / 180;
@@ -101,5 +124,23 @@
     return out;
   }
 
-  raiz.FeiraRota = { analisar, carregar, km, NOME_COR, DADOS_156_2025 };
+  async function carregarTudo(U, horas){
+    let cam = []; try{ cam = await carregar(U, horas); }catch(e){}
+    cam.forEach(r => r.origem = "camera");
+    const casos = await casosReais();
+    return cam.concat(casos);
+  }
+
+  // Melhor caminho pelas ruas (OSRM): começa no mais grave e escolhe a melhor ordem para o resto
+  async function rotaPelasRuas(ordem){
+    if(ordem.length < 2) return null;
+    const coords = ordem.map(g => g.lon.toFixed(6) + "," + g.lat.toFixed(6)).join(";");
+    const r = await fetch("https://router.project-osrm.org/trip/v1/driving/" + coords + "?source=first&roundtrip=false&geometries=geojson&overview=full");
+    const j = await r.json();
+    if(j.code !== "Ok" || !j.trips || !j.trips[0]) return null;
+    const seq = ordem.map((g, i) => ({ g, k: j.waypoints[i].waypoint_index })).sort((a, b) => a.k - b.k).map(x => x.g);
+    return { ordem: seq, km: j.trips[0].distance / 1000, min: j.trips[0].duration / 60, linha: j.trips[0].geometry.coordinates.map(([lon, lat]) => [lat, lon]) };
+  }
+
+  raiz.FeiraRota = { analisar, carregar, carregarTudo, rotaPelasRuas, km, NOME_COR };
 })(this);

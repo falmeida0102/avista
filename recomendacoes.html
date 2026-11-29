@@ -15,7 +15,7 @@ header{display:flex;justify-content:space-between;align-items:center;gap:12px;fl
 .kpi{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:12px}
 .kpi b{font:700 28px var(--f-display);display:block}
 .layout{display:flex;flex-wrap:wrap;gap:14px;align-items:flex-start}
-.col{flex:999 1 560px;min-width:0;display:flex;flex-direction:column;gap:10px}
+.col{flex:1 1 100%;min-width:0;display:flex;flex-direction:column;gap:10px}
 .lado{flex:1 1 380px;min-width:0;display:flex;flex-direction:column;gap:10px}
 .card{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:14px;display:flex;flex-direction:column;gap:10px}
 .rec{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:14px;display:grid;grid-template-columns:6px 96px minmax(0,1fr);gap:12px;align-items:center}
@@ -41,7 +41,7 @@ header{display:flex;justify-content:space-between;align-items:center;gap:12px;fl
 <nav class="abas" data-abas aria-label="Telas do SeeThrough"></nav>
 
   <div class="kpis">
-    <div class="kpi"><span class="label">Registros (24 h)</span><b id="kReg">0</b><span class="note">enviados pelas câmeras e vídeos</span></div>
+    <div class="kpi"><span class="label">Registros</span><b id="kReg">0</b><span class="note">câmeras + casos noticiados</span></div>
     <div class="kpi"><span class="label">Problemas reais</span><b id="kProb">0</b><span class="note">repetidos juntados</span></div>
     <div class="kpi"><span class="label t-vermelho">Atender primeiro</span><b id="kAlta">0</b><span class="note">emergência ou urgente</span></div>
     <div class="kpi"><span class="label">Saídas da equipe</span><b id="kSaidas">0</b><span class="note">problemas próximos juntos</span></div>
@@ -52,14 +52,6 @@ header{display:flex;justify-content:space-between;align-items:center;gap:12px;fl
       <h2 style="font-size:18px">O que fazer agora</h2>
       <div id="recs"></div>
     </section>
-    <aside class="lado">
-      <div class="card">
-        <h2 style="font-size:18px">Fala Feira 156 em 2025 · dados reais</h2>
-        <p class="note" style="margin:0"><b id="t156"></b> pedidos no ano. As categorias que uma câmera na rua consegue ver estão em destaque.</p>
-        <div id="lista156" style="display:flex;flex-direction:column;gap:8px"></div>
-        <p class="note" style="margin:0" id="f156"></p>
-      </div>
-    </aside>
   </div>
 </div>
 <script src="config.js"></script>
@@ -69,32 +61,23 @@ header{display:flex;justify-content:space-between;align-items:center;gap:12px;fl
 (function(){
   const U = window.AvistaComum, R = window.FeiraRota, $ = id => document.getElementById(id);
   const CORES = { vermelho:"var(--vermelho)", laranja:"var(--laranja)", amarelo:"var(--amarelo)", verde:"var(--verde)", azul:"var(--signal)" };
-  const VISIVEL = ["Limpeza de ruas e avenidas", "Tapa-buracos", "Descarte irregular", "Terreno baldio", "Bota-fora (entulho)", "Poda de árvores"];
-
-  const D = R.DADOS_156_2025, max = D.categorias[0][1];
-  $("t156").textContent = D.total.toLocaleString("pt-BR"); $("f156").textContent = "Fonte: " + D.fonte;
-  D.categorias.forEach(([nome, n]) => {
-    const vis = VISIVEL.includes(nome);
-    $("lista156").append(U.el("div", { class: "b156" },
-      U.el("span", { style: vis ? "font-weight:700" : "color:var(--muted)" }, nome),
-      U.el("span", { style: "text-align:right;font-variant-numeric:tabular-nums" }, n.toLocaleString("pt-BR")),
-      U.el("div", { class: "t" }, U.el("span", { style: `width:${n / max * 100}%;background:${vis ? "var(--signal)" : "#B8C2D0"}` }))));
-  });
 
   async function atualizar(){
-    let regs = []; try{ regs = await R.carregar(U, 24); }catch(e){}
+    let regs = []; try{ regs = await R.carregarTudo(U, 24); }catch(e){}
     const a = R.analisar(regs);
     $("kReg").textContent = a.registros.length; $("kProb").textContent = a.grupos.length;
     $("kAlta").textContent = a.grupos.filter(g => g.cor === "vermelho" || g.cor === "laranja").length;
     $("kSaidas").textContent = a.saidas.length;
     const box = $("recs"); box.replaceChildren();
-    if(!a.registros.length){ box.append(U.el("div", { class: "vazio" }, "Nenhum registro nas últimas 24 horas. Use a aba Câmera ou Vídeo: as recomendações saem do que for detectado.")); return; }
-    const lista = a.recomendacoes.length ? a.recomendacoes : a.grupos.map(g => ({ tipo: "Na rota da equipe", cor: g.cor, grupo: g, texto: `${g.titulo}. Encaminhar para ${g.orgao}.` }));
+    if(!a.registros.length){ box.append(U.el("div", { class: "vazio" }, "Carregando os registros…")); return; }
+    const lista = a.recomendacoes.concat(a.grupos.filter(g => !a.recomendacoes.some(r => r.grupo === g)).map(g => ({ tipo: "Na rota da equipe", cor: g.cor, grupo: g, texto: `${g.titulo}${g.rua ? " · " + g.rua : ""}. Encaminhar para ${g.orgao}.` })));
     lista.forEach(r => {
       const img = U.el("img", { alt: "Foto enviada pela câmera" }); if(r.grupo && r.grupo.foto) img.src = r.grupo.foto;
       box.append(U.el("div", { class: "rec", style: "margin-bottom:10px" },
         U.el("span", { class: "barra", style: `background:${CORES[r.cor] || CORES.azul}` }), img,
-        U.el("div", null, U.el("span", { class: "tipo", style: `color:${r.cor === "azul" ? "var(--signal)" : CORES[r.cor]}` }, r.tipo), U.el("p", null, r.texto))));
+        (() => { const d = U.el("div", null, U.el("span", { class: "tipo", style: `color:${r.cor === "azul" ? "var(--signal)" : CORES[r.cor]}` }, r.tipo), U.el("p", null, r.texto));
+          const it = r.grupo && r.grupo.itens[0]; if(it && it.origem === "noticia"){ const f = U.el("p", { class: "note" }); f.append("Fonte: ", U.el("a", { href: it.url, target: "_blank", rel: "noopener" }, it.fonte)); d.append(f); }
+          return d; })()));
     });
   }
   $("atualizar").addEventListener("click", atualizar);
