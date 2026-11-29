@@ -41,6 +41,7 @@ video{width:100%;height:100%;object-fit:cover;display:block;position:absolute;in
 <nav style="padding:0 16px 10px" class="abas" data-abas aria-label="Telas do SeeThrough"></nav>
 <div class="stage">
   <video id="video" playsinline muted autoplay></video>
+  <canvas id="caixas" style="position:absolute;inset:0;width:100%;height:100%;pointer-events:none"></canvas>
   <div class="flash" id="flash"></div>
   <div class="hud" id="hud" hidden>
     <span class="pill"><i></i><span id="hudFonte">AO VIVO</span></span>
@@ -61,8 +62,12 @@ video{width:100%;height:100%;object-fit:cover;display:block;position:absolute;in
 
 <div class="painel">
   <div>
-    <label class="label" for="fonte">Onde esta câmera está</label>
+    <label class="label" for="fonte">Veículo desta câmera</label>
     <select id="fonte"></select>
+  </div>
+  <div style="display:flex;flex-direction:column;gap:2px">
+    <span class="label">Localização atual</span>
+    <span id="localAtual" style="font-weight:600">Aguardando o GPS…</span>
   </div>
   <p class="note" style="margin:0" id="resumo">Enviados: 0</p>
 </div>
@@ -109,11 +114,55 @@ video{width:100%;height:100%;object-fit:cover;display:block;position:absolute;in
     rodando = true; loop();
   });
 
+  let ultimoEnd = null, buscandoEnd = false;
+  async function atualizarEndereco(){
+    if(!gps || buscandoEnd) return;
+    if(ultimoEnd && Date.now() - ultimoEnd.t < 20000 && Math.abs(ultimoEnd.lat - gps.lat) + Math.abs(ultimoEnd.lon - gps.lon) < 0.0005) return;
+    buscandoEnd = true;
+    try{
+      const r = await fetch(`https://nominatim.openstreetmap.org/reverse?format=jsonv2&lat=${gps.lat}&lon=${gps.lon}&zoom=18&accept-language=pt-BR`);
+      const j = await r.json(), a = j.address || {};
+      const rua = a.road || a.pedestrian || "", bairro = a.suburb || a.neighbourhood || a.city_district || "";
+      const txt = [rua, bairro].filter(Boolean).join(", ") || "Endereço não encontrado";
+      $("localAtual").textContent = `${txt} · GPS ±${gps.precisao} m`;
+      ultimoEnd = { t: Date.now(), lat: gps.lat, lon: gps.lon };
+    }catch(e){ $("localAtual").textContent = `${gps.lat.toFixed(5)}, ${gps.lon.toFixed(5)} · GPS ±${gps.precisao} m`; }
+    buscandoEnd = false;
+  }
+
+  // Quadrados: a IA olha cada parte da imagem e marca onde viu o problema
+  const caixasCv = $("caixas"), CORES_CX = { vermelho:"#C8301F", laranja:"#D9590F", amarelo:"#E9B10C", verde:"#2F7D4F" };
+  let ciclo = 0, caixas = [];
+  async function analisarPartes(vw, vh){
+    const cols = 3, rows = 2, tw = vw / cols, th = vh / rows, out = [], cx = canvasIA.getContext("2d");
+    for(let r = 0; r < rows; r++) for(let c = 0; c < cols; c++){
+      cx.drawImage(video, c * tw, r * th, tw, th, 0, 0, 224, 224);
+      const p = await modelo.predict(canvasIA); p.sort((a, b) => b.probability - a.probability);
+      const cat = U.categoriaDaClasse(p[0].className);
+      if(!cat.ignorar && p[0].probability >= C.LIMIAR) out.push({ x: c * tw, y: r * th, w: tw, h: th, cor: cat.cor, titulo: cat.titulo, pct: Math.round(p[0].probability * 100) });
+    }
+    return out;
+  }
+  function desenharCaixas(vw, vh){
+    const W = caixasCv.clientWidth, H = caixasCv.clientHeight;
+    if(caixasCv.width !== W) caixasCv.width = W; if(caixasCv.height !== H) caixasCv.height = H;
+    const g = caixasCv.getContext("2d"); g.clearRect(0, 0, W, H);
+    const esc = Math.max(W / vw, H / vh), ox = (W - vw * esc) / 2, oy = (H - vh * esc) / 2;
+    caixas.forEach(b => {
+      const x = ox + b.x * esc + 6, y = oy + b.y * esc + 6, w = b.w * esc - 12, h = b.h * esc - 12;
+      g.strokeStyle = CORES_CX[b.cor] || "#2F7D4F"; g.lineWidth = 4; g.strokeRect(x, y, w, h);
+      g.font = "700 15px Inter, sans-serif"; const t = `${b.titulo} ${b.pct}%`, tw = g.measureText(t).width + 14;
+      g.fillStyle = CORES_CX[b.cor] || "#2F7D4F"; g.fillRect(x, y, tw, 24);
+      g.fillStyle = b.cor === "amarelo" ? "#1C2430" : "#fff"; g.fillText(t, x + 7, y + 17);
+    });
+  }
+
   function iniciarGps(){
     if(!("geolocation" in navigator)){ $("hudGps").textContent = "sem GPS"; return; }
     navigator.geolocation.watchPosition(p => {
       gps = { lat: p.coords.latitude, lon: p.coords.longitude, precisao: Math.round(p.coords.accuracy) };
       $("hudGps").textContent = `GPS ±${gps.precisao} m`;
+      atualizarEndereco();
     }, () => { $("hudGps").textContent = "GPS bloqueado"; }, { enableHighAccuracy: true, maximumAge: 5000 });
   }
 
@@ -129,6 +178,8 @@ video{width:100%;height:100%;object-fit:cover;display:block;position:absolute;in
         pred.sort((a, b) => b.probability - a.probability);
         mostrarLeitura(pred);
         avaliar(pred[0]);
+        if(++ciclo % 2 === 0){ try{ caixas = await analisarPartes(vw, vh); }catch(e){ caixas = []; } }
+        desenharCaixas(vw, vh);
       }
     }catch(e){ /* segue tentando */ }
     setTimeout(loop, C.INTERVALO_MS);
