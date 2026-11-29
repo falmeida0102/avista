@@ -1,13 +1,19 @@
-// Tratamento dos dados: junta pedidos repetidos, prioriza e monta a rota da equipe.
-// Usado pela página rota.html (e pode rodar no Node para conferir os números).
+// Tratamento dos dados REAIS: só o que as câmeras e os vídeos detectaram.
+// Junta registros repetidos, prioriza, monta a rota e gera recomendações.
 (function(raiz){
   const PESO_COR = { vermelho: 100, laranja: 60, amarelo: 30, verde: 15 };
-  const EQUIPE_DA_CATEGORIA = { lixo: "limpeza", entulho: "limpeza", buraco: "pavimentacao", bueiro: "pavimentacao" };
-  const TITULO = { lixo: "Lixo acumulado", entulho: "Entulho (bota-fora)", buraco: "Buraco na via", bueiro: "Bueiro aberto" };
-  const COR = { lixo: "verde", entulho: "amarelo", buraco: "amarelo", bueiro: "laranja" };
-  const BASE = { nome: "Base da equipe (exemplo)", lat: -12.2665, lon: -38.9555 };
+  const NOME_COR = { vermelho: "Emergência", laranja: "Urgente", amarelo: "Prioritário", verde: "Rotina" };
 
-  function rng(seed){ return function(){ seed |= 0; seed = seed + 0x6D2B79F5 | 0; let t = Math.imul(seed ^ seed >>> 15, 1 | seed); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
+  // Números reais do Fala Feira 156 em 2025 (Prefeitura de Feira de Santana, jan/2026)
+  const DADOS_156_2025 = {
+    total: 29344,
+    categorias: [
+      ["Iluminação pública", 11711], ["Poluição sonora", 5781], ["Animais mortos", 1244],
+      ["Limpeza de ruas e avenidas", 1129], ["Tapa-buracos", 984], ["Descarte irregular", 665],
+      ["Terreno baldio", 658], ["Bota-fora (entulho)", 617], ["Poda de árvores", 278], ["Abelhas", 252]
+    ],
+    fonte: "Prefeitura de Feira de Santana, balanço do Fala Feira 156 (jan/2026)"
+  };
 
   function km(a, b){
     const R = 6371, r = Math.PI / 180;
@@ -16,93 +22,84 @@
     return 2 * R * Math.asin(Math.sqrt(h));
   }
 
-  // Dados de exemplo: pedidos simulados no centro de Feira, com pontos que se repetem
-  function exemplo(){
-    const r = rng(2911), hoje = Date.UTC(2026, 10, 29);
-    const focos = [
-      ["lixo", -12.2577, -38.9659, "R. Sales Barbosa", 6], ["lixo", -12.2541, -38.9622, "R. Marechal Deodoro", 4],
-      ["entulho", -12.2612, -38.9703, "R. Conselheiro Franco", 5], ["lixo", -12.2498, -38.9571, "Av. Getúlio Vargas", 3],
-      ["entulho", -12.2703, -38.9612, "R. Castro Alves", 3], ["lixo", -12.2655, -38.9488, "Av. Presidente Dutra", 2],
-      ["buraco", -12.2470, -38.9600, "Av. Maria Quitéria", 4], ["buraco", -12.2488, -38.9640, "Av. Maria Quitéria", 2],
-      ["buraco", -12.2455, -38.9575, "Av. Maria Quitéria", 3], ["buraco", -12.2720, -38.9690, "R. Japão", 2],
-      ["bueiro", -12.2590, -38.9585, "Av. Getúlio Vargas", 2], ["buraco", -12.2630, -38.9520, "Av. João Durval", 1],
-      ["lixo", -12.2735, -38.9550, "R. Aloísio Resende", 1], ["entulho", -12.2520, -38.9710, "R. Visconde do Rio Branco", 1],
-      ["buraco", -12.2560, -38.9480, "R. Barão de Cotegipe", 1], ["lixo", -12.2450, -38.9680, "R. Geminiano Costa", 2]
-    ];
-    const pedidos = []; let n = 1;
-    focos.forEach(([cat, lat, lon, rua, qtd]) => {
-      for(let i = 0; i < qtd; i++){
-        const dias = Math.floor(r() * 85);
-        pedidos.push({ id: "156-" + String(2025000 + n++), categoria: cat, rua,
-          lat: lat + (r() - .5) * 0.0005, lon: lon + (r() - .5) * 0.0005,
-          data: new Date(hoje - dias * 864e5).toISOString().slice(0, 10), origem: i === 0 && r() < .5 ? "câmera" : "156" });
-      }
-    });
-    return pedidos.sort((a, b) => a.data.localeCompare(b.data));
-  }
-
-  // 1) Junta pedidos da mesma categoria a até `raioM` metros
-  function agrupar(pedidos, raioM){
+  // 1) Mesmo tipo a até `raioM` metros = o mesmo problema
+  function agrupar(registros, raioM){
     const grupos = [];
-    pedidos.forEach(p => {
-      const g = grupos.find(g => g.categoria === p.categoria && km(g, p) * 1000 <= raioM);
-      if(g){ g.pedidos.push(p); const k = g.pedidos.length; g.lat += (p.lat - g.lat) / k; g.lon += (p.lon - g.lon) / k; }
-      else grupos.push({ categoria: p.categoria, rua: p.rua, lat: p.lat, lon: p.lon, pedidos: [p] });
+    registros.slice().sort((a, b) => a.hora - b.hora).forEach(p => {
+      const g = grupos.find(g => g.titulo === p.titulo && km(g, p) * 1000 <= raioM);
+      if(g){ g.itens.push(p); const k = g.itens.length; g.lat += (p.lat - g.lat) / k; g.lon += (p.lon - g.lon) / k; }
+      else grupos.push({ titulo: p.titulo, cor: p.cor, orgao: p.orgao, lat: p.lat, lon: p.lon, rua: p.rua, itens: [p] });
     });
     grupos.forEach(g => {
-      g.titulo = TITULO[g.categoria] || g.categoria; g.cor = COR[g.categoria] || "verde"; g.equipe = EQUIPE_DA_CATEGORIA[g.categoria] || "limpeza";
-      const datas = g.pedidos.map(p => p.data).sort();
-      g.primeiro = datas[0]; g.ultimo = datas[datas.length - 1];
-      g.semanas = new Set(g.pedidos.map(p => Math.floor(Date.parse(p.data) / (7 * 864e5)))).size;
-      g.camera = g.pedidos.some(p => p.origem === "câmera");
-      const espera = (Date.UTC(2026, 10, 29) - Date.parse(g.primeiro)) / 864e5;
-      // 2) Prioridade: gravidade + quantos pediram + se volta + tempo de espera
-      g.prioridade = Math.round(PESO_COR[g.cor] + 8 * g.pedidos.length + 10 * (g.semanas - 1) + 0.3 * espera);
+      g.foto = (g.itens.find(i => i.foto) || {}).foto || null;
+      g.primeiro = g.itens[0].hora; g.ultimo = g.itens[g.itens.length - 1].hora;
+      g.fontes = [...new Set(g.itens.map(i => i.fonte).filter(Boolean))];
+      // 2) Prioridade: gravidade + quantas vezes foi visto
+      g.prioridade = (PESO_COR[g.cor] || 15) + 5 * (g.itens.length - 1);
     });
     return grupos.sort((a, b) => b.prioridade - a.prioridade);
   }
 
-  function extensao(base, pontos){ let t = 0, at = base; pontos.forEach(p => { t += km(at, p); at = p; }); return t + km(at, base); }
+  function extensao(pontos){ let t = 0; for(let i = 1; i < pontos.length; i++) t += km(pontos[i - 1], pontos[i]); return t; }
 
-  // 3) Rota: vizinho mais próximo + melhoria 2-opt
-  function rotaOtimizada(base, pontos){
-    const resto = pontos.slice(), ordem = []; let at = base;
-    while(resto.length){ let mi = 0; resto.forEach((p, i) => { if(km(at, p) < km(at, resto[mi])) mi = i; }); at = resto.splice(mi, 1)[0]; ordem.push(at); }
+  // 3) Rota: começa no problema mais grave e segue pelo mais próximo, com melhoria 2-opt
+  function rotaOtimizada(grupos){
+    if(grupos.length < 2) return grupos.slice();
+    const resto = grupos.slice(1), ordem = [grupos[0]];
+    while(resto.length){ const at = ordem[ordem.length - 1]; let mi = 0; resto.forEach((p, i) => { if(km(at, p) < km(at, resto[mi])) mi = i; }); ordem.push(resto.splice(mi, 1)[0]); }
     let melhorou = true;
     while(melhorou){
       melhorou = false;
-      for(let i = 0; i < ordem.length - 1; i++) for(let j = i + 1; j < ordem.length; j++){
+      for(let i = 1; i < ordem.length - 1; i++) for(let j = i + 1; j < ordem.length; j++){
         const nova = ordem.slice(0, i).concat(ordem.slice(i, j + 1).reverse(), ordem.slice(j + 1));
-        if(extensao(base, nova) + 1e-9 < extensao(base, ordem)){ ordem.splice(0, ordem.length, ...nova); melhorou = true; }
+        if(extensao(nova) + 1e-9 < extensao(ordem)){ ordem.splice(0, ordem.length, ...nova); melhorou = true; }
       }
     }
     return ordem;
   }
 
-  // Como é hoje: uma visita por pedido, na ordem em que chegaram
-  function rotaHoje(base, pedidos){ return pedidos.slice().sort((a, b) => a.data.localeCompare(b.data)); }
+  // Problemas a até `raioM` metros uns dos outros saem juntos
+  function saidas(grupos, raioM){
+    const pai = grupos.map((_, i) => i), f = i => pai[i] === i ? i : (pai[i] = f(pai[i]));
+    for(let i = 0; i < grupos.length; i++) for(let j = i + 1; j < grupos.length; j++)
+      if(km(grupos[i], grupos[j]) * 1000 <= raioM) pai[f(i)] = f(j);
+    const m = {}; grupos.forEach((g, i) => { (m[f(i)] = m[f(i)] || []).push(g); });
+    return Object.values(m);
+  }
 
   function recomendacoes(grupos){
     const rec = [];
-    grupos.filter(g => g.equipe === "limpeza" && (g.pedidos.length >= 3 || g.semanas >= 3)).forEach(g =>
-      rec.push({ tipo: "Ponto viciado", texto: `${g.rua}: ${g.titulo.toLowerCase()} ${g.pedidos.length} vezes em ${g.semanas} semanas diferentes. Recomendamos caçamba ou ponto de entrega, placa e fiscalização, em vez de só recolher de novo.` }));
-    const buracos = grupos.filter(g => g.categoria === "buraco");
-    const porRua = {}; buracos.forEach(g => { porRua[g.rua] = (porRua[g.rua] || []).concat(g); });
-    Object.entries(porRua).filter(([, gs]) => gs.length >= 2).forEach(([rua, gs]) => {
-      const total = gs.reduce((s, g) => s + g.pedidos.length, 0);
-      rec.push({ tipo: "Recapear o trecho", texto: `${rua}: ${gs.length} buracos diferentes e ${total} pedidos. Recomendamos recapear o trecho de uma vez, antes que vire reconstrução, que custa até 3 vezes mais.` });
-    });
+    grupos.filter(g => g.cor === "vermelho" || g.cor === "laranja").forEach(g =>
+      rec.push({ tipo: "Atender primeiro", cor: g.cor, grupo: g, texto: `${g.titulo}${g.rua ? " · " + g.rua : ""}. ${NOME_COR[g.cor]}: acionar ${g.orgao}.` }));
+    grupos.filter(g => g.itens.length > 1).forEach(g =>
+      rec.push({ tipo: "Registros repetidos", cor: "azul", grupo: g, texto: `${g.itens.length} registros de "${g.titulo}" no mesmo lugar viraram 1 problema só. Uma ida, não ${g.itens.length}.` }));
+    saidas(grupos, 300).filter(s => s.length > 1).forEach(s =>
+      rec.push({ tipo: "Mesma saída", cor: "azul", grupo: s[0], texto: `${s.length} problemas a menos de 300 m um do outro (${s.map(g => g.titulo.toLowerCase()).join(", ")}). Resolver na mesma saída da equipe.` }));
     return rec;
   }
 
-  function analisar(pedidos, equipe, raioM){
-    const doTime = pedidos.filter(p => (EQUIPE_DA_CATEGORIA[p.categoria] || "limpeza") === equipe);
-    const grupos = agrupar(doTime, raioM || 40);
-    const hoje = rotaHoje(BASE, doTime), kmHoje = extensao(BASE, hoje);
-    const ordem = rotaOtimizada(BASE, grupos), kmNovo = extensao(BASE, ordem);
-    return { pedidos: doTime, grupos, ordem, kmHoje, kmNovo, economia: 1 - kmNovo / kmHoje, recomendacoes: recomendacoes(grupos) };
+  function analisar(registros){
+    const grupos = agrupar(registros, 40);
+    const chegada = registros.slice().sort((a, b) => a.hora - b.hora);
+    const ordem = rotaOtimizada(grupos);
+    return { registros, grupos, ordem, kmSemTratar: extensao(chegada), kmRota: extensao(ordem), recomendacoes: recomendacoes(grupos), saidas: saidas(grupos, 300) };
   }
 
-  const api = { exemplo, agrupar, analisar, km, BASE, TITULO, COR, EQUIPE_DA_CATEGORIA };
-  if(typeof module !== "undefined" && module.exports) module.exports = api; else raiz.FeiraRota = api;
+  // Lê do canal o que câmeras e vídeos enviaram nas últimas `horas`
+  async function carregar(U, horas){
+    const out = [];
+    const txt = await (await fetch(U.urlTopico() + "/json?poll=1&since=" + (horas || 24) + "h")).text();
+    txt.split("\n").forEach(l => {
+      let m; try{ m = JSON.parse(l); }catch(e){ return; }
+      if(m.event && m.event !== "message") return;
+      let d = null; try{ d = JSON.parse(m.message); }catch(e){ try{ d = JSON.parse(decodeURIComponent(m.message)); }catch(e2){} }
+      if(!d || d.app !== "avista" || typeof d.lat !== "number" || typeof d.lon !== "number") return;
+      const foto = m.attachment && /^https:\/\//.test(m.attachment.url) ? m.attachment.url : null;
+      out.push({ id: m.id, titulo: d.titulo, cor: d.cor || "verde", orgao: d.orgao || "Triagem do 156", lat: d.lat, lon: d.lon,
+        hora: m.time ? m.time * 1000 : Date.parse(d.hora), fonte: d.fonte, confianca: d.confianca, foto });
+    });
+    return out;
+  }
+
+  raiz.FeiraRota = { analisar, carregar, km, NOME_COR, DADOS_156_2025 };
 })(this);

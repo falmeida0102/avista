@@ -79,6 +79,7 @@ label.chk input{width:18px;height:18px}
         <input id="arquivo" type="file" accept="video/*" style="position:absolute;width:1px;height:1px;opacity:0">
         <button class="btn" id="play" type="button" disabled>Pausar</button>
         <button class="btn" id="reiniciar" type="button" disabled>Recomeçar</button>
+        <button class="btn" id="salvarQuadro" type="button" disabled>Salvar quadro (para treinar)</button>
         <label class="chk"><input type="checkbox" id="grade" checked> Marcar onde está o problema</label>
       </div>
     </section>
@@ -149,7 +150,7 @@ label.chk input{width:18px;height:18px}
     video.onloadedmetadata = () => {
       tela.width = video.videoWidth || 1280; tela.height = video.videoHeight || 720;
       $("vazio").hidden = true; $("status").hidden = false; $("agora").hidden = false;
-      $("play").disabled = false; $("reiniciar").disabled = false;
+      $("play").disabled = false; $("reiniciar").disabled = false; $("salvarQuadro").disabled = false;
       reset(); video.play(); $("play").textContent = "Pausar";
       desenhar(); analisar();
     };
@@ -157,6 +158,12 @@ label.chk input{width:18px;height:18px}
   $("play").addEventListener("click", () => { if(video.paused){ video.play(); $("play").textContent = "Pausar"; } else { video.pause(); $("play").textContent = "Continuar"; } });
   $("reiniciar").addEventListener("click", () => { reset(); video.currentTime = 0; video.play(); $("play").textContent = "Pausar"; });
 
+  let nQuadro = 0;
+  $("salvarQuadro").addEventListener("click", () => {
+    const c = document.createElement("canvas"); c.width = video.videoWidth; c.height = video.videoHeight;
+    c.getContext("2d").drawImage(video, 0, 0);
+    c.toBlob(b => { const a = document.createElement("a"); a.href = URL.createObjectURL(b); a.download = "quadro-" + String(++nQuadro).padStart(3, "0") + ".jpg"; document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 2000); }, "image/jpeg", 0.9);
+  });
   function reset(){ achados = []; visto = {}; caixas = []; ultimo = { nome: null, n: 0 }; renderLista(); }
   function mmss(s){ s = Math.max(0, Math.floor(s)); return String(Math.floor(s / 60)).padStart(2, "0") + ":" + String(s % 60).padStart(2, "0"); }
 
@@ -269,7 +276,7 @@ label.chk input{width:18px;height:18px}
     const l = LOCAIS[+$("local").value];
     const ev = { app: "avista", v: 1, titulo: a.titulo, cor: a.cor, orgao: a.orgao, acao: a.acao, classe: a.classe, confianca: a.pct,
       fonte: "Vídeo gravado · " + l.nome, hora: new Date().toISOString(),
-      lat: l.lat + (Math.random() - .5) * 0.002, lon: l.lon + (Math.random() - .5) * 0.002, precisao: 10 };
+      lat: l.lat, lon: l.lon, precisao: 10 };
     mini.toBlob(async blob => {
       try{
         const r = await fetch(U.urlTopico(), { method: "PUT", body: blob, headers: { "Filename": "foto.jpg", "X-Message": encodeURIComponent(JSON.stringify(ev)), "X-Title": "avista" } });

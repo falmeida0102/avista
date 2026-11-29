@@ -10,24 +10,23 @@
 <style>
 .wrap{max-width:1440px;margin:0 auto;padding:16px;display:flex;flex-direction:column;gap:14px}
 header{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
-nav{display:flex;gap:6px;flex-wrap:wrap}
-nav a{font:600 14px var(--f-body);padding:10px 14px;border-radius:8px;border:1px solid var(--line);background:var(--surface);color:var(--ink);text-decoration:none}
-nav a[aria-current=page]{background:var(--signal);color:#fff;border-color:var(--signal)}
 .kpis{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
 @media (max-width:800px){.kpis{grid-template-columns:repeat(2,minmax(0,1fr))}}
 .kpi{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:12px}
 .kpi b{font:700 28px var(--f-display);display:block}
 .layout{display:flex;flex-wrap:wrap;gap:14px;align-items:flex-start}
-.mapa{flex:999 1 560px;min-width:0;background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:12px;display:flex;flex-direction:column;gap:8px}
-.lado{flex:1 1 420px;min-width:0;display:flex;flex-direction:column;gap:10px}
-.rec{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:14px;display:flex;flex-direction:column;gap:6px}
+.col{flex:999 1 560px;min-width:0;display:flex;flex-direction:column;gap:10px}
+.lado{flex:1 1 380px;min-width:0;display:flex;flex-direction:column;gap:10px}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:14px;display:flex;flex-direction:column;gap:10px}
+.rec{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:14px;display:grid;grid-template-columns:6px 96px minmax(0,1fr);gap:12px;align-items:center}
+.rec img{width:96px;height:72px;object-fit:cover;border-radius:8px;background:var(--surface2)}
 .rec .tipo{font:700 11px var(--f-body);letter-spacing:.08em;text-transform:uppercase}
-.rec h3{font-size:18px}
-.rec p{margin:0;font-size:14px;color:var(--muted)}
-.rec .acoes{display:flex;gap:8px;flex-wrap:wrap;margin-top:4px}
-.rec .btn{min-height:40px;padding:8px 12px;font-size:13px}
+.rec p{margin:4px 0 0;font-size:14px}
 .barra{width:6px;border-radius:3px;align-self:stretch}
-.linha{display:grid;grid-template-columns:6px minmax(0,1fr);gap:12px}
+.b156{display:grid;grid-template-columns:minmax(0,1fr) 56px;gap:4px 10px;align-items:center;font-size:13px}
+.b156 .t{grid-column:1/-1;height:8px;background:var(--surface2);border-radius:4px;overflow:hidden}
+.b156 .t span{display:block;height:100%;background:var(--signal)}
+.vazio{background:var(--surface);border:1px dashed var(--line);border-radius:12px;padding:24px;text-align:center;color:var(--muted)}
 </style>
 </head>
 <body>
@@ -35,69 +34,72 @@ nav a[aria-current=page]{background:var(--signal);color:#fff;border-color:var(--
   <header>
     <div class="brand">
       <div class="mark" aria-hidden="true"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#FFFFFF" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7h3l2-3h8l2 3h3v12H3z"/><circle cx="12" cy="13" r="4"/></svg></div>
-      <div><b data-nome>SeeThrough</b><small>Painel da Prefeitura · Feira de Santana</small></div>
+      <div><b data-nome>SeeThrough</b><small>Recomendações · com o que as câmeras viram</small></div>
     </div>
+    <button class="btn" id="atualizar" type="button">Atualizar</button>
   </header>
 <nav class="abas" data-abas aria-label="Telas do SeeThrough"></nav>
 
   <div class="kpis">
-    <div class="kpi"><span class="label">Problemas abertos</span><b>46</b><span class="note">15 vistos pelas câmeras hoje</span></div>
-    <div class="kpi"><span class="label">Pedidos do 156 agrupados</span><b>27 → 11</b><span class="note">repetidos viram um só</span></div>
-    <div class="kpi"><span class="label">Km poupados hoje</span><b>28,6 km</b><span class="note">rota da limpeza: 38,6 → 10 km</span></div>
-    <div class="kpi"><span class="label t-vermelho">Prioridade alta</span><b>3</b><span class="note">risco de piorar com a chuva</span></div>
+    <div class="kpi"><span class="label">Registros (24 h)</span><b id="kReg">0</b><span class="note">enviados pelas câmeras e vídeos</span></div>
+    <div class="kpi"><span class="label">Problemas reais</span><b id="kProb">0</b><span class="note">repetidos juntados</span></div>
+    <div class="kpi"><span class="label t-vermelho">Atender primeiro</span><b id="kAlta">0</b><span class="note">emergência ou urgente</span></div>
+    <div class="kpi"><span class="label">Saídas da equipe</span><b id="kSaidas">0</b><span class="note">problemas próximos juntos</span></div>
   </div>
 
   <div class="layout">
-    <section class="mapa" aria-label="Rota sugerida">
-      <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap">
-        <h2 style="font-size:18px">Rota sugerida · Equipe de Limpeza 2 · saída 7h</h2>
-        <span class="chip"><span class="dot ok"></span>11 paradas · 10 km</span>
-      </div>
-      <svg viewBox="0 0 800 480" style="width:100%;height:auto;background:#EEF1F4;border-radius:8px" role="img" aria-label="Mapa esquemático com a rota numerada">
-        <g stroke="#FFFFFF" stroke-linecap="round"><path d="M0 250 L800 225" stroke-width="22"/><path d="M380 0 L410 480" stroke-width="22"/><path d="M0 110 L800 90" stroke-width="12"/><path d="M0 380 L800 395" stroke-width="12"/><path d="M150 0 L210 480" stroke-width="12"/><path d="M610 0 L640 480" stroke-width="12"/><path d="M80 0 L760 480" stroke-width="8"/></g>
-        <path d="M400 440 L330 380 L205 330 L170 250 L215 160 L330 105 L470 95 L600 120 L640 215 L585 300 L520 360 L460 405 L400 440" fill="none" stroke="#0B4F9C" stroke-width="5" stroke-dasharray="12 8"/>
-        <g font-family="Inter, sans-serif" font-size="15" font-weight="700" text-anchor="middle">
-          <circle cx="400" cy="440" r="17" fill="#1C2430"/><text x="400" y="445" fill="#fff">B</text>
-          <circle cx="330" cy="380" r="16" fill="#2F7D4F"/><text x="330" y="385" fill="#fff">1</text>
-          <circle cx="205" cy="330" r="16" fill="#E9B10C"/><text x="205" y="335" fill="#1C2430">2</text>
-          <circle cx="170" cy="250" r="16" fill="#2F7D4F"/><text x="170" y="255" fill="#fff">3</text>
-          <circle cx="215" cy="160" r="16" fill="#C8301F"/><text x="215" y="165" fill="#fff">4</text>
-          <circle cx="330" cy="105" r="16" fill="#2F7D4F"/><text x="330" y="110" fill="#fff">5</text>
-          <circle cx="470" cy="95" r="16" fill="#E9B10C"/><text x="470" y="100" fill="#1C2430">6</text>
-          <circle cx="600" cy="120" r="16" fill="#2F7D4F"/><text x="600" y="125" fill="#fff">7</text>
-          <circle cx="640" cy="215" r="16" fill="#D9590F"/><text x="640" y="220" fill="#fff">8</text>
-          <circle cx="585" cy="300" r="16" fill="#2F7D4F"/><text x="585" y="305" fill="#fff">9</text>
-          <circle cx="520" cy="360" r="16" fill="#E9B10C"/><text x="520" y="365" fill="#1C2430">10</text>
-          <circle cx="460" cy="405" r="16" fill="#2F7D4F"/><text x="460" y="410" fill="#fff">11</text>
-        </g>
-      </svg>
-      <p class="note" style="margin:0">Dados de exemplo. Pontos próximos saem na mesma rota; a ordem considera a prioridade e a distância.</p>
+    <section class="col" aria-label="Recomendações">
+      <h2 style="font-size:18px">O que fazer agora</h2>
+      <div id="recs"></div>
     </section>
-
-    <aside class="lado" aria-label="Recomendações de hoje">
-      <div class="rec"><div class="linha"><span class="barra" style="background:var(--vermelho)"></span><div style="display:flex;flex-direction:column;gap:6px">
-        <span class="tipo t-vermelho">Prioridade alta · pode piorar</span>
-        <h3>Bueiro aberto · Av. Getúlio Vargas</h3>
-        <p>Visto por 2 câmeras. Chuva prevista para amanhã: risco de alagamento e acidente. Atender em até 24 h.</p>
-        <div class="acoes"><button class="btn primary" type="button">Abrir protocolo no 156</button><button class="btn" type="button">Ver foto</button></div>
-      </div></div></div>
-      <div class="rec"><div class="linha"><span class="barra" style="background:var(--amarelo)"></span><div style="display:flex;flex-direction:column;gap:6px">
-        <span class="tipo t-amarelo">Recapear o trecho</span>
-        <h3>4 buracos em 300 m · Av. Maria Quitéria</h3>
-        <p>9 pedidos no 156 nos últimos 90 dias. Recapear agora sai até 3 vezes mais barato do que esperar virar reconstrução.</p>
-        <div class="acoes"><button class="btn primary" type="button">Enviar à Pavimentação</button></div>
-      </div></div></div>
-      <div class="rec"><div class="linha"><span class="barra" style="background:var(--verde)"></span><div style="display:flex;flex-direction:column;gap:6px">
-        <span class="tipo t-verde">Ponto viciado</span>
-        <h3>Lixo 6 vezes em 6 semanas · R. Sales Barbosa</h3>
-        <p>Recolher de novo não resolve. Recomendação: caçamba, placa e fiscalização no horário de maior descarte (18h às 20h).</p>
-        <div class="acoes"><button class="btn" type="button">Enviar à Fiscalização</button></div>
-      </div></div></div>
+    <aside class="lado">
+      <div class="card">
+        <h2 style="font-size:18px">Fala Feira 156 em 2025 · dados reais</h2>
+        <p class="note" style="margin:0"><b id="t156"></b> pedidos no ano. As categorias que uma câmera na rua consegue ver estão em destaque.</p>
+        <div id="lista156" style="display:flex;flex-direction:column;gap:8px"></div>
+        <p class="note" style="margin:0" id="f156"></p>
+      </div>
     </aside>
   </div>
-  <p class="note">Protótipo do Desafio Cidade do Amanhã. Tela com dados de exemplo.</p>
 </div>
 <script src="config.js"></script>
 <script src="comum.js"></script>
+<script src="rota-core.js"></script>
+<script>
+(function(){
+  const U = window.AvistaComum, R = window.FeiraRota, $ = id => document.getElementById(id);
+  const CORES = { vermelho:"var(--vermelho)", laranja:"var(--laranja)", amarelo:"var(--amarelo)", verde:"var(--verde)", azul:"var(--signal)" };
+  const VISIVEL = ["Limpeza de ruas e avenidas", "Tapa-buracos", "Descarte irregular", "Terreno baldio", "Bota-fora (entulho)", "Poda de árvores"];
+
+  const D = R.DADOS_156_2025, max = D.categorias[0][1];
+  $("t156").textContent = D.total.toLocaleString("pt-BR"); $("f156").textContent = "Fonte: " + D.fonte;
+  D.categorias.forEach(([nome, n]) => {
+    const vis = VISIVEL.includes(nome);
+    $("lista156").append(U.el("div", { class: "b156" },
+      U.el("span", { style: vis ? "font-weight:700" : "color:var(--muted)" }, nome),
+      U.el("span", { style: "text-align:right;font-variant-numeric:tabular-nums" }, n.toLocaleString("pt-BR")),
+      U.el("div", { class: "t" }, U.el("span", { style: `width:${n / max * 100}%;background:${vis ? "var(--signal)" : "#B8C2D0"}` }))));
+  });
+
+  async function atualizar(){
+    let regs = []; try{ regs = await R.carregar(U, 24); }catch(e){}
+    const a = R.analisar(regs);
+    $("kReg").textContent = a.registros.length; $("kProb").textContent = a.grupos.length;
+    $("kAlta").textContent = a.grupos.filter(g => g.cor === "vermelho" || g.cor === "laranja").length;
+    $("kSaidas").textContent = a.saidas.length;
+    const box = $("recs"); box.replaceChildren();
+    if(!a.registros.length){ box.append(U.el("div", { class: "vazio" }, "Nenhum registro nas últimas 24 horas. Use a aba Câmera ou Vídeo: as recomendações saem do que for detectado.")); return; }
+    const lista = a.recomendacoes.length ? a.recomendacoes : a.grupos.map(g => ({ tipo: "Na rota da equipe", cor: g.cor, grupo: g, texto: `${g.titulo}. Encaminhar para ${g.orgao}.` }));
+    lista.forEach(r => {
+      const img = U.el("img", { alt: "Foto enviada pela câmera" }); if(r.grupo && r.grupo.foto) img.src = r.grupo.foto;
+      box.append(U.el("div", { class: "rec", style: "margin-bottom:10px" },
+        U.el("span", { class: "barra", style: `background:${CORES[r.cor] || CORES.azul}` }), img,
+        U.el("div", null, U.el("span", { class: "tipo", style: `color:${r.cor === "azul" ? "var(--signal)" : CORES[r.cor]}` }, r.tipo), U.el("p", null, r.texto))));
+    });
+  }
+  $("atualizar").addEventListener("click", atualizar);
+  atualizar(); setInterval(atualizar, 20000);
+})();
+</script>
 </body>
 </html>
