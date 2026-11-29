@@ -7,7 +7,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;600&display=swap">
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
-<link rel="stylesheet" href="comum.css?v=1424">
+<link rel="stylesheet" href="comum.css?v=1425">
 <style>
 .wrap{max-width:1400px;margin:0 auto;padding:16px max(16px,env(safe-area-inset-left,0px)) 32px;display:flex;flex-direction:column;gap:16px}
 header{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
@@ -78,8 +78,8 @@ ul.lista time{font:400 12px var(--f-mono);color:var(--muted)}
   <p class="note">Protótipo do Desafio Cidade do Amanhã. Nenhum alerta real é enviado aos órgãos. A categoria, a cor e o órgão seguem as regras do config.js.</p>
 </div>
 
-<script src="config.js?v=1424"></script>
-<script src="comum.js?v=1424"></script>
+<script src="config.js?v=1425"></script>
+<script src="comum.js?v=1425"></script>
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
 <script>
@@ -192,7 +192,7 @@ ul.lista time{font:400 12px var(--f-mono);color:var(--muted)}
     const ul = $("lista"); ul.replaceChildren();
     if(!itens.length){ ul.append(U.el("li", { class: "vazio", style: "display:block" }, "Nenhuma ocorrência ainda.")); return; }
     itens.slice(0, 30).forEach(i => {
-      const img = U.el("img", { alt: "" }); if(i.foto) img.src = i.foto;
+      const img = U.el("img", { alt: "" }); if(i.foto){ img.src = i.foto; img.onerror = () => { img.removeAttribute("src"); }; }
       ul.append(U.el("li", null, img,
         U.el("span", { style: "min-width:0" }, U.el("strong", null, i.titulo), " ", U.el("span", { class: "sw c-" + i.cor, "aria-hidden": "true" }),
           U.el("br"), U.el("span", { class: "note" }, `${local(i)} · ${i.orgao}`)),

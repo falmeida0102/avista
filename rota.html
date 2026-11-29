@@ -7,7 +7,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;600&display=swap">
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
-<link rel="stylesheet" href="comum.css?v=1424">
+<link rel="stylesheet" href="comum.css?v=1425">
 <style>
 .wrap{max-width:1500px;margin:0 auto;padding:16px 16px 32px;display:flex;flex-direction:column;gap:14px}
 header{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
@@ -77,9 +77,9 @@ ol.ordem li.novo{background:rgba(245,183,0,.12)}
   </div>
 </div>
 
-<script src="config.js?v=1424"></script>
-<script src="comum.js?v=1424"></script>
-<script src="rota-core.js?v=1424"></script>
+<script src="config.js?v=1425"></script>
+<script src="comum.js?v=1425"></script>
+<script src="rota-core.js?v=1425"></script>
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
 <script>
 (function(){
@@ -130,7 +130,9 @@ ol.ordem li.novo{background:rgba(245,183,0,.12)}
       if(!ordem.length) ol.append(U.el("li", { class: "note", style: "display:block" }, "Nenhuma parada."));
       ordem.forEach((g, i) => {
         const it = g.itens[g.itens.length - 1];
-        const foto = g.foto ? Object.assign(U.el("img", { alt: "Foto da câmera" }), { src: g.foto }) : U.el("span", { class: "semfoto" }, it.origem === "noticia" ? "notícia" : "sem foto");
+        const marcador = () => U.el("span", { class: "semfoto" }, it.origem === "noticia" ? "notícia" : "sem foto");
+        let foto = marcador();
+        if(g.foto){ foto = U.el("img", { alt: "Foto da câmera" }); foto.src = g.foto; foto.onerror = () => foto.replaceWith(marcador()); }
         const quando = it.origem === "noticia" ? null : new Date(g.ultimo).toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" });
         const info = U.el("span", { class: "note" }, `${R.NOME_COR[g.cor] || ""} · `);
         if(it.origem === "noticia") info.append(U.el("a", { href: it.url, target: "_blank", rel: "noopener" }, it.fonte));

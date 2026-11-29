@@ -6,7 +6,7 @@
 <title>{NOME} · Recomendações</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;600&display=swap">
-<link rel="stylesheet" href="comum.css?v=1424">
+<link rel="stylesheet" href="comum.css?v=1425">
 <style>
 .wrap{max-width:1440px;margin:0 auto;padding:16px;display:flex;flex-direction:column;gap:14px}
 header{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
@@ -19,7 +19,8 @@ header{display:flex;justify-content:space-between;align-items:center;gap:12px;fl
 .lado{flex:1 1 380px;min-width:0;display:flex;flex-direction:column;gap:10px}
 .card{background:var(--surface);border:1px solid var(--line);border-radius:6px;padding:14px;display:flex;flex-direction:column;gap:10px}
 .rec{background:var(--surface);border:1px solid var(--line);border-radius:6px;padding:14px;display:grid;grid-template-columns:6px 96px minmax(0,1fr);gap:12px;align-items:center}
-.rec img{width:96px;height:72px;object-fit:cover;border-radius:8px;background:var(--surface2)}
+.rec img,.rec .semfoto{width:96px;height:72px;object-fit:cover;border-radius:4px;background:var(--surface2);border:1px solid var(--line)}
+.rec .semfoto{display:grid;place-items:center;font:600 10px var(--f-mono);letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
 .rec .tipo{font:700 11px var(--f-body);letter-spacing:.08em;text-transform:uppercase}
 .rec p{margin:4px 0 0;font-size:14px}
 .barra{width:6px;border-radius:3px;align-self:stretch}
@@ -54,9 +55,9 @@ header{display:flex;justify-content:space-between;align-items:center;gap:12px;fl
     </section>
   </div>
 </div>
-<script src="config.js?v=1424"></script>
-<script src="comum.js?v=1424"></script>
-<script src="rota-core.js?v=1424"></script>
+<script src="config.js?v=1425"></script>
+<script src="comum.js?v=1425"></script>
+<script src="rota-core.js?v=1425"></script>
 <script>
 (function(){
   const U = window.AvistaComum, R = window.FeiraRota, $ = id => document.getElementById(id);
@@ -72,7 +73,10 @@ header{display:flex;justify-content:space-between;align-items:center;gap:12px;fl
     if(!a.registros.length){ box.append(U.el("div", { class: "vazio" }, "Carregando os registros…")); return; }
     const lista = a.recomendacoes.concat(a.grupos.filter(g => !a.recomendacoes.some(r => r.grupo === g)).map(g => ({ tipo: "Na rota da equipe", cor: g.cor, grupo: g, texto: `${g.titulo}${g.rua ? " · " + g.rua : ""}. Encaminhar para ${g.orgao}.` })));
     lista.forEach(r => {
-      const img = U.el("img", { alt: "Foto enviada pela câmera" }); if(r.grupo && r.grupo.foto) img.src = r.grupo.foto;
+      const ehNoticia = r.grupo && r.grupo.itens[0] && r.grupo.itens[0].origem === "noticia";
+      const marcador = () => U.el("span", { class: "semfoto" }, ehNoticia ? "notícia" : "sem foto");
+      let img = marcador();
+      if(r.grupo && r.grupo.foto){ img = U.el("img", { alt: "Foto enviada pela câmera" }); img.src = r.grupo.foto; img.onerror = () => img.replaceWith(marcador()); }
       box.append(U.el("div", { class: "rec", style: "margin-bottom:10px" },
         U.el("span", { class: "barra", style: `background:${CORES[r.cor] || CORES.azul}` }), img,
         (() => { const d = U.el("div", null, U.el("span", { class: "tipo", style: `color:${r.cor === "azul" ? "var(--signal)" : CORES[r.cor]}` }, r.tipo), U.el("p", null, r.texto));
