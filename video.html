@@ -138,7 +138,7 @@ label.chk input{width:18px;height:18px}
 
   (async () => {
     try{
-      const base = C.MODELO_URL.endsWith("/") ? C.MODELO_URL : C.MODELO_URL + "/";
+      const url = C.MODELO_VIDEO_URL || C.MODELO_URL; const base = url.endsWith("/") ? url : url + "/";
       modelo = await tmImage.load(base + "model.json", base + "metadata.json");
       ia_estado("ok", "IA pronta");
     }catch(e){ ia_estado("erro", "IA não carregou: confira a internet e o config.js"); }

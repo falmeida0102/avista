@@ -9,6 +9,9 @@ window.AVISTA = {
   // Exemplo: "https://teachablemachine.withgoogle.com/models/AbCdEf123/"
   MODELO_URL: "https://teachablemachine.withgoogle.com/models/a8BEJGKuZ/",
 
+  // Modelo só para a aba Vídeo (buracos). Deixe "" para usar o mesmo da câmera.
+  MODELO_VIDEO_URL: "",
+
   // Canal que liga o celular ao painel. Troque por algo só de vocês
   // (letras, números e hífen). Os dois aparelhos usam o mesmo arquivo, então ficam iguais.
   TOPICO: "seethrough-vertigo-2911b",
