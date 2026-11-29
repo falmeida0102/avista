@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>{NOME} · Câmera</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&family=Space+Grotesk:wght@500;700&family=JetBrains+Mono:wght@400;600&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;600&display=swap">
 <link rel="stylesheet" href="comum.css">
 <style>
 body{min-height:100vh;display:flex;flex-direction:column}
@@ -13,15 +13,15 @@ body{min-height:100vh;display:flex;flex-direction:column}
 .stage{position:relative;flex:1;background:#000;min-height:55vh;overflow:hidden}
 video{width:100%;height:100%;object-fit:cover;display:block;position:absolute;inset:0}
 .hud{position:absolute;left:12px;right:12px;top:12px;display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap}
-.pill{background:rgba(0,0,0,.65);color:#fff;font:600 12px var(--f-mono);padding:5px 10px;border-radius:8px;display:flex;gap:6px;align-items:center}
+.pill{background:rgba(0,0,0,.65);color:#fff;font:600 12px var(--f-mono);padding:4px 8px;border-radius:3px;display:flex;gap:6px;align-items:center}
 .pill i{width:8px;height:8px;border-radius:50%;background:#FF4D3D;display:block}
-.leitura{position:absolute;left:12px;right:12px;bottom:12px;background:rgba(0,0,0,.7);border-radius:12px;padding:12px;color:#fff;display:flex;flex-direction:column;gap:6px}
+.leitura{position:absolute;left:12px;right:12px;bottom:12px;background:rgba(0,0,0,.7);border-radius:6px;padding:12px;color:#fff;display:flex;flex-direction:column;gap:6px}
 .barra{display:grid;grid-template-columns:110px 1fr 44px;gap:8px;align-items:center;font-size:12px}
 .barra .fundo{height:8px;background:rgba(255,255,255,.15);border-radius:4px;overflow:hidden}
 .barra .fundo span{display:block;height:100%;background:var(--signal)}
 .flash{position:absolute;inset:0;border:6px solid var(--signal);pointer-events:none;opacity:0;transition:opacity .2s}
 .flash.on{opacity:1}
-.enviado{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);background:var(--signal);color:var(--signal-ink);font:700 18px var(--f-display);padding:14px 18px;border-radius:12px;text-align:center;max-width:85%}
+.enviado{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);background:var(--signal);color:var(--signal-ink);font:700 18px var(--f-display);padding:14px 18px;border-radius:6px;text-align:center;max-width:85%}
 .painel{padding:14px max(16px,env(safe-area-inset-left,0px)) max(16px,env(safe-area-inset-bottom,0px));display:flex;flex-direction:column;gap:12px}
 .inicio{position:absolute;inset:0;display:grid;place-items:center;padding:24px;text-align:center;color:#fff}.inicio .note{color:#C9D0D8}
 .inicio div{display:flex;flex-direction:column;gap:14px;align-items:center;max-width:360px}
@@ -31,7 +31,7 @@ video{width:100%;height:100%;object-fit:cover;display:block;position:absolute;in
 <body>
 <div class="top">
   <div class="brand">
-    <div class="mark" aria-hidden="true"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#FFFFFF" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7h3l2-3h8l2 3h3v12H3z"/><circle cx="12" cy="13" r="4"/></svg></div>
+    <div class="mark" aria-hidden="true"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#FFFFFF" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7h3l2-3h8l2 3h3v12H3z"/><circle cx="12" cy="13" r="4"/></svg></div>
     <div><b data-nome>Avista</b><small>Câmera inteligente · Feira de Santana</small></div>
   </div>
   <span class="chip"><span class="dot" id="dotRede"></span><span id="txtRede">Painel: aguardando</span></span>
@@ -44,7 +44,8 @@ video{width:100%;height:100%;object-fit:cover;display:block;position:absolute;in
   <canvas id="caixas" style="position:absolute;inset:0;width:100%;height:100%;pointer-events:none"></canvas>
   <div class="flash" id="flash"></div>
   <div class="hud" id="hud" hidden>
-    <span class="pill"><i></i><span id="hudFonte">AO VIVO</span></span>
+    <span class="pill"><i></i>REC · CAM 01 · <span id="hudFonte">AO VIVO</span></span>
+    <span class="pill" id="hudHora">--/--/---- --:--:--</span>
     <span class="pill" id="hudGps">GPS…</span>
   </div>
   <div class="leitura" id="leitura" hidden></div>
@@ -55,7 +56,7 @@ video{width:100%;height:100%;object-fit:cover;display:block;position:absolute;in
       <p class="note" style="margin:0">A IA roda neste celular. Quando ela reconhece um problema, a foto, o tipo e o GPS vão sozinhos para o painel.</p>
       <button class="btn primary" id="ligar" type="button">Ligar câmera</button>
       <p class="erro" id="erroInicio" hidden></p>
-      <a href="video.html" style="color:#C9DDFF">ou testar com um vídeo gravado</a>
+      <a href="video.html" style="color:#6FB1FF">ou testar com um vídeo gravado</a>
     </div>
   </div>
 </div>
@@ -157,6 +158,7 @@ video{width:100%;height:100%;object-fit:cover;display:block;position:absolute;in
     });
   }
 
+  setInterval(() => { const d = new Date(); const h = $("hudHora"); if(h) h.textContent = d.toLocaleDateString("pt-BR") + " " + d.toLocaleTimeString("pt-BR"); }, 1000);
   function iniciarGps(){
     if(!("geolocation" in navigator)){ $("hudGps").textContent = "sem GPS"; return; }
     navigator.geolocation.watchPosition(p => {

@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>{NOME} · Painel</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&family=Space+Grotesk:wght@500;700&family=JetBrains+Mono:wght@400;600&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;600&display=swap">
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
 <link rel="stylesheet" href="comum.css">
 <style>
@@ -13,14 +13,14 @@
 header{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
 .grid{display:grid;grid-template-columns:minmax(0,1.7fr) minmax(0,1fr);gap:16px}
 @media (max-width:900px){.grid{grid-template-columns:1fr}}
-.card{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:16px;display:flex;flex-direction:column;gap:12px;min-width:0}
-#mapa{height:520px;border-radius:10px}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:6px;padding:16px;display:flex;flex-direction:column;gap:12px;min-width:0}
+#mapa{height:520px;border-radius:6px}
 .kpis{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
-.kpi{background:var(--surface2);border-radius:10px;padding:12px}
+.kpi{background:var(--surface2);border-radius:6px;padding:12px}
 .kpi b{font:700 28px var(--f-display);display:block;font-variant-numeric:tabular-nums}
-.destaque{border-radius:14px;padding:16px;display:grid;grid-template-columns:minmax(0,220px) minmax(0,1fr);gap:16px;border:2px solid var(--line);background:var(--surface)}
+.destaque{border-radius:6px;padding:16px;display:grid;grid-template-columns:minmax(0,220px) minmax(0,1fr);gap:16px;border:2px solid var(--line);background:var(--surface)}
 @media (max-width:600px){.destaque{grid-template-columns:1fr}}
-.destaque img{width:100%;border-radius:10px;aspect-ratio:4/3;object-fit:cover;background:var(--surface2)}
+.destaque img{width:100%;border-radius:6px;aspect-ratio:4/3;object-fit:cover;background:var(--surface2)}
 .destaque.vermelho{border-color:var(--vermelho)} .destaque.laranja{border-color:var(--laranja)} .destaque.amarelo{border-color:var(--amarelo)} .destaque.verde{border-color:var(--verde)}
 .badge{font:700 12px var(--f-body);padding:5px 10px;border-radius:999px;display:inline-block}
 .acao{border-radius:8px;padding:10px 12px;font-weight:600}
@@ -42,7 +42,7 @@ ul.lista time{font:400 12px var(--f-mono);color:var(--muted)}
 <div class="wrap">
   <header>
     <div class="brand">
-      <div class="mark" aria-hidden="true"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#FFFFFF" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7h3l2-3h8l2 3h3v12H3z"/><circle cx="12" cy="13" r="4"/></svg></div>
+      <div class="mark" aria-hidden="true"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#FFFFFF" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7h3l2-3h8l2 3h3v12H3z"/><circle cx="12" cy="13" r="4"/></svg></div>
       <div><b data-nome>Avista</b><small>Painel da Prefeitura · SeeThrough</small></div>
     </div>
     <div class="row">
@@ -94,7 +94,7 @@ ul.lista time{font:400 12px var(--f-mono);color:var(--muted)}
   try{ new QRCode($("qr"), { text: urlCamera, width: 160, height: 160 }); }catch(e){ $("qr").hidden = true; }
 
   const mapa = L.map("mapa").setView([-12.2580, -38.9580], 13);
-  L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", { maxZoom: 19, attribution: "© OpenStreetMap" }).addTo(mapa);
+  L.tileLayer("https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png", { maxZoom: 19, subdomains: "abcd", attribution: "© OpenStreetMap © CARTO" }).addTo(mapa);
   const camada = L.layerGroup().addTo(mapa);
 
   $("som").addEventListener("click", () => {

@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>{NOME} · Teste com vídeo</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&family=Space+Grotesk:wght@500;700&family=JetBrains+Mono:wght@400;600&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;600&display=swap">
 <link rel="stylesheet" href="comum.css">
 <style>
 .wrap{max-width:1500px;margin:0 auto;padding:16px 16px 32px;display:flex;flex-direction:column;gap:16px}
@@ -14,14 +14,14 @@ header{display:flex;justify-content:space-between;align-items:center;gap:12px;fl
 .layout{display:flex;flex-wrap:wrap;gap:16px;align-items:flex-start}
 .palco{flex:999 1 720px;min-width:0;display:flex;flex-direction:column;gap:10px}
 .lado{flex:1 1 340px;min-width:0;display:flex;flex-direction:column;gap:12px}
-.card{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:14px;display:flex;flex-direction:column;gap:10px}
-.tela{position:relative;background:#0E1114;border-radius:12px;overflow:hidden;aspect-ratio:16/9;display:grid;place-items:center}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:6px;padding:14px;display:flex;flex-direction:column;gap:10px}
+.tela{position:relative;background:#0E1114;border-radius:6px;overflow:hidden;aspect-ratio:16/9;display:grid;place-items:center}
 #tela{width:100%;height:100%;display:block}
 .vazio{position:absolute;inset:0;display:grid;place-items:center;text-align:center;color:#E6E9ED;padding:24px}
 .vazio div{display:flex;flex-direction:column;gap:12px;align-items:center;max-width:440px}
 .vazio p{margin:0;color:#C3CAD2}
 .status{position:absolute;left:12px;top:12px;display:flex;gap:8px;flex-wrap:wrap}
-.pill{background:rgba(14,17,20,.8);color:#fff;font:600 13px var(--f-mono);padding:6px 10px;border-radius:6px;display:flex;gap:8px;align-items:center}
+.pill{background:rgba(14,17,20,.8);color:#fff;font:600 13px var(--f-mono);padding:4px 8px;border-radius:3px;display:flex;gap:8px;align-items:center}
 .pill i{width:8px;height:8px;border-radius:50%;background:#46A758;display:block}
 .agora{position:absolute;left:12px;right:12px;bottom:12px;display:flex;justify-content:space-between;align-items:flex-end;gap:10px}
 .rotulo{font:700 20px var(--f-display);padding:8px 14px;border-radius:8px;background:rgba(14,17,20,.8);color:#fff}
@@ -45,7 +45,7 @@ label.chk input{width:18px;height:18px}
 <div class="wrap">
   <header>
     <div class="brand">
-      <div class="mark" aria-hidden="true"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#FFFFFF" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7h3l2-3h8l2 3h3v12H3z"/><circle cx="12" cy="13" r="4"/></svg></div>
+      <div class="mark" aria-hidden="true"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#FFFFFF" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7h3l2-3h8l2 3h3v12H3z"/><circle cx="12" cy="13" r="4"/></svg></div>
       <div><b data-nome>Feira Resolve</b><small>Teste com vídeo · SeeThrough</small></div>
     </div>
     <div class="row">
@@ -59,7 +59,7 @@ label.chk input{width:18px;height:18px}
       <div class="tela">
         <canvas id="tela" width="1280" height="720" aria-label="Vídeo com as marcações da IA"></canvas>
         <div class="status" id="status" hidden>
-          <span class="pill"><i></i>IA analisando</span>
+          <span class="pill"><i></i>CAM 02 · IA analisando</span>
           <span class="pill" id="pillLocal">Feira de Santana</span>
           <span class="pill" id="pillTempo">00:00</span>
         </div>

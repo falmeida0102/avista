@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>{NOME} · Rotas</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&family=Space+Grotesk:wght@500;700&family=JetBrains+Mono:wght@400;600&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;600&display=swap">
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
 <link rel="stylesheet" href="comum.css">
 <style>
@@ -13,22 +13,22 @@
 header{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
 .kpis{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
 @media (max-width:900px){.kpis{grid-template-columns:repeat(2,minmax(0,1fr))}}
-.kpi{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:12px;display:flex;flex-direction:column;gap:2px}
+.kpi{background:var(--surface);border:1px solid var(--line);border-radius:6px;padding:12px;display:flex;flex-direction:column;gap:2px}
 .kpi b{font:700 30px var(--f-display);font-variant-numeric:tabular-nums}
 .kpi.destaque{background:var(--marca);border-color:var(--marca);color:#fff}
 .kpi.destaque .label,.kpi.destaque .note{color:#C9D8EC}
 .layout{display:flex;flex-wrap:wrap;gap:14px;align-items:flex-start}
-.mapa-box{flex:999 1 620px;min-width:0;background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:12px;position:relative}
+.mapa-box{flex:999 1 620px;min-width:0;background:var(--surface);border:1px solid var(--line);border-radius:6px;padding:12px;position:relative}
 #mapa{height:600px;border-radius:8px}
 .lado{flex:1 1 380px;min-width:0;display:flex;flex-direction:column;gap:12px}
-.card{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:14px;display:flex;flex-direction:column;gap:10px}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:6px;padding:14px;display:flex;flex-direction:column;gap:10px}
 ol.ordem{margin:0;padding:0;list-style:none;max-height:430px;overflow:auto}
 ol.ordem li{display:grid;grid-template-columns:28px 56px minmax(0,1fr);gap:10px;align-items:center;padding:8px 0;border-bottom:1px solid var(--line);font-size:14px}
 ol.ordem img,ol.ordem .semfoto{width:56px;height:42px;object-fit:cover;border-radius:6px;background:var(--surface2);display:grid;place-items:center;font:600 10px var(--f-body);color:var(--muted);text-align:center}
-ol.ordem li.novo{background:#FFF7E0}
+ol.ordem li.novo{background:rgba(245,183,0,.12)}
 .num{width:24px;height:24px;border-radius:50%;background:var(--marca);color:#fff;display:grid;place-items:center;font:700 12px var(--f-mono)}
 .pin{width:28px;height:28px;border-radius:50%;display:grid;place-items:center;font:700 12px var(--f-mono);color:#fff;border:2px solid #fff;box-shadow:0 1px 3px rgba(0,0,0,.35)}
-.aviso{position:absolute;left:24px;top:24px;z-index:600;background:var(--amarelo);color:#1C2430;font-weight:700;padding:10px 14px;border-radius:8px;box-shadow:0 4px 14px rgba(0,0,0,.2)}
+.toast{position:absolute;left:24px;top:24px;z-index:600;background:var(--amarelo);color:#1C2430;font-weight:700;padding:10px 14px;border-radius:8px;box-shadow:0 4px 14px rgba(0,0,0,.2)}
 .row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
 </style>
 </head>
@@ -36,7 +36,7 @@ ol.ordem li.novo{background:#FFF7E0}
 <div class="wrap">
   <header>
     <div class="brand">
-      <div class="mark" aria-hidden="true"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#FFFFFF" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7h3l2-3h8l2 3h3v12H3z"/><circle cx="12" cy="13" r="4"/></svg></div>
+      <div class="mark" aria-hidden="true"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#FFFFFF" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7h3l2-3h8l2 3h3v12H3z"/><circle cx="12" cy="13" r="4"/></svg></div>
       <div><b data-nome>SeeThrough</b><small>Rota da equipe · atualiza sozinha</small></div>
     </div>
     <div class="row">
@@ -56,7 +56,7 @@ ol.ordem li.novo{background:#FFF7E0}
   <div class="layout">
     <section class="mapa-box" aria-label="Mapa da rota">
       <div id="mapa"></div>
-      <div class="aviso" id="aviso" hidden></div>
+      <div class="toast" id="aviso" hidden></div>
     </section>
     <aside class="lado">
       <div class="card">
@@ -77,7 +77,7 @@ ol.ordem li.novo{background:#FFF7E0}
   const U = window.AvistaComum, R = window.FeiraRota, $ = id => document.getElementById(id);
   const CORES = { vermelho:"#C8301F", laranja:"#D9590F", amarelo:"#E9B10C", verde:"#2F7D4F" };
   const mapa = L.map("mapa").setView([-12.2585, -38.9610], 13);
-  L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", { maxZoom: 19, attribution: "© OpenStreetMap" }).addTo(mapa);
+  L.tileLayer("https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png", { maxZoom: 19, subdomains: "abcd", attribution: "© OpenStreetMap © CARTO" }).addTo(mapa);
   const camada = L.layerGroup().addTo(mapa);
   const fmtKm = n => n < 1 ? Math.round(n * 1000) + " m" : n.toLocaleString("pt-BR", { maximumFractionDigits: 1 }) + " km";
   const fmtMin = m => m < 60 ? Math.max(1, Math.round(m)) + " min" : Math.floor(m / 60) + " h " + Math.round(m % 60) + " min";
