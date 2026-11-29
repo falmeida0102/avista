@@ -11,7 +11,7 @@ html,body{margin:0;background:var(--bg);color:var(--ink);font-family:var(--f-bod
 h1,h2,h3{font-family:var(--f-body);font-weight:600;margin:0;letter-spacing:0}
 a{color:#6FB1FF}
 .brand{display:flex;align-items:center;gap:10px}
-.mark{width:32px;height:32px;border-radius:4px;background:var(--signal);display:grid;place-items:center;flex-shrink:0}
+.mark{width:34px;height:34px;border-radius:7px;background:linear-gradient(160deg,#3B97FF,#1767D6);box-shadow:0 0 0 1px rgba(255,255,255,.08) inset;display:grid;place-items:center;flex-shrink:0}
 .brand b{font-family:var(--f-body);font-weight:700;font-size:16px;display:block;line-height:1.1;letter-spacing:.02em}
 .brand small{color:var(--muted);font-size:11px;text-transform:uppercase;letter-spacing:.08em}
 .chip{font:600 11px var(--f-mono);padding:4px 8px;border-radius:3px;border:1px solid var(--line);background:var(--surface);color:var(--muted);display:inline-flex;align-items:center;gap:6px;white-space:nowrap;text-transform:uppercase}
