@@ -11,10 +11,10 @@
 <style>
 .wrap{max-width:1400px;margin:0 auto;padding:16px max(16px,env(safe-area-inset-left,0px)) 32px;display:flex;flex-direction:column;gap:16px}
 header{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
-.grid{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:16px}
+.grid{display:grid;grid-template-columns:minmax(0,1.7fr) minmax(0,1fr);gap:16px}
 @media (max-width:900px){.grid{grid-template-columns:1fr}}
 .card{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:16px;display:flex;flex-direction:column;gap:12px;min-width:0}
-#mapa{height:420px;border-radius:10px}
+#mapa{height:520px;border-radius:10px}
 .kpis{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
 .kpi{background:var(--surface2);border-radius:10px;padding:12px}
 .kpi b{font:700 28px var(--f-display);display:block;font-variant-numeric:tabular-nums}
@@ -22,14 +22,14 @@ header{display:flex;justify-content:space-between;align-items:center;gap:12px;fl
 @media (max-width:600px){.destaque{grid-template-columns:1fr}}
 .destaque img{width:100%;border-radius:10px;aspect-ratio:4/3;object-fit:cover;background:var(--surface2)}
 .destaque.vermelho{border-color:var(--vermelho)} .destaque.laranja{border-color:var(--laranja)} .destaque.amarelo{border-color:var(--amarelo)} .destaque.verde{border-color:var(--verde)}
-.badge{font:700 12px var(--f-body);padding:5px 10px;border-radius:999px;color:#101512;display:inline-block}
-.acao{border-radius:10px;padding:10px 12px;font-weight:600;color:#101512}
+.badge{font:700 12px var(--f-body);padding:5px 10px;border-radius:999px;display:inline-block}
+.acao{border-radius:8px;padding:10px 12px;font-weight:600}
 .vermelho .acao{animation:pisca 1s ease-in-out 4}
 @keyframes pisca{50%{opacity:.55}}
 @media (prefers-reduced-motion:reduce){.vermelho .acao{animation:none}}
 dl{display:grid;grid-template-columns:auto 1fr;gap:4px 12px;margin:0;font-size:13px}
 dt{color:var(--muted)} dd{margin:0;font-family:var(--f-mono);font-size:12px;word-break:break-word}
-ul.lista{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;max-height:420px;overflow:auto}
+ul.lista{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;max-height:520px;overflow:auto}
 ul.lista li{display:grid;grid-template-columns:56px minmax(0,1fr) auto;gap:10px;align-items:center;padding:8px 0;border-bottom:1px solid var(--line)}
 ul.lista img{width:56px;height:42px;object-fit:cover;border-radius:6px;background:var(--surface2)}
 ul.lista time{font:400 12px var(--f-mono);color:var(--muted)}
@@ -42,8 +42,8 @@ ul.lista time{font:400 12px var(--f-mono);color:var(--muted)}
 <div class="wrap">
   <header>
     <div class="brand">
-      <div class="mark" aria-hidden="true"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#1D1A10" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7h3l2-3h8l2 3h3v12H3z"/><circle cx="12" cy="13" r="4"/></svg></div>
-      <div><b data-nome>Avista</b><small>Painel da Prefeitura · ao vivo</small></div>
+      <div class="mark" aria-hidden="true"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#FFFFFF" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7h3l2-3h8l2 3h3v12H3z"/><circle cx="12" cy="13" r="4"/></svg></div>
+      <div><b data-nome>Avista</b><small>Painel da Prefeitura · SeeThrough</small></div>
     </div>
     <div class="row">
       <span class="chip"><span class="dot" id="dot"></span><span id="estado">Conectando…</span></span>
@@ -51,6 +51,7 @@ ul.lista time{font:400 12px var(--f-mono);color:var(--muted)}
       <button class="btn" id="limpar" type="button">Limpar</button>
     </div>
   </header>
+<nav class="abas" data-abas aria-label="Telas do SeeThrough"></nav>
 
   <div class="kpis">
     <div class="kpi"><span class="label">Ocorrências</span><b id="kTotal">0</b></div>
@@ -85,10 +86,10 @@ ul.lista time{font:400 12px var(--f-mono);color:var(--muted)}
 (function(){
   const C = window.AVISTA, U = window.AvistaComum;
   const $ = id => document.getElementById(id);
-  const CORES = { vermelho:"#FF6B5E", laranja:"#FF9F4A", amarelo:"#F5D06B", verde:"#5FD394" };
+  const CORES = { vermelho:"#C8301F", laranja:"#D9590F", amarelo:"#E9B10C", verde:"#2F7D4F" };
   let itens = [], somLigado = false, audio = null, vistos = new Set();
 
-  const urlCamera = location.href.replace(/painel\.html.*$/, "camera.html");
+  const urlCamera = location.href.replace(/painel\.html.*$/, "index.html");
   $("linkCam").textContent = "No celular, abra: " + urlCamera;
   try{ new QRCode($("qr"), { text: urlCamera, width: 160, height: 160 }); }catch(e){ $("qr").hidden = true; }
 

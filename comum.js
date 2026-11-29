@@ -23,6 +23,11 @@
     for(const k of kids){ if(k != null) n.append(k); }
     return n;
   }
+  const ABAS = [["index.html","Câmera"],["video.html","Vídeo"],["painel.html","Mapa ao vivo"],["rota.html","Rotas"],["recomendacoes.html","Recomendações"]];
+  const atual = (location.pathname.split("/").pop() || "index.html");
+  document.querySelectorAll("[data-abas]").forEach(nav => {
+    ABAS.forEach(([href, nome]) => { const a = el("a", { href }, nome); if(href === atual) a.setAttribute("aria-current", "page"); nav.append(a); });
+  });
   window.AvistaComum = { NIVEL, categoriaDaClasse, topicoValido, urlTopico, el };
   document.title = document.title.replace("{NOME}", C.NOME);
   document.querySelectorAll("[data-nome]").forEach(e => e.textContent = C.NOME);

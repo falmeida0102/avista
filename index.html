@@ -3,24 +3,189 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>{NOME}</title>
+<title>{NOME} · Câmera</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&family=Space+Grotesk:wght@500;700&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&family=Space+Grotesk:wght@500;700&family=JetBrains+Mono:wght@400;600&display=swap">
 <link rel="stylesheet" href="comum.css">
 <style>
-main{max-width:520px;margin:0 auto;min-height:100vh;padding:24px max(16px,env(safe-area-inset-left,0px));display:flex;flex-direction:column;justify-content:center;gap:20px}
-h1{font-size:40px}
-.btn{width:100%}
+body{min-height:100vh;display:flex;flex-direction:column}
+.top{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;padding:12px max(16px,env(safe-area-inset-left,0px));padding-top:max(12px,env(safe-area-inset-top,0px))}
+.stage{position:relative;flex:1;background:#000;min-height:55vh;overflow:hidden}
+video{width:100%;height:100%;object-fit:cover;display:block;position:absolute;inset:0}
+.hud{position:absolute;left:12px;right:12px;top:12px;display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap}
+.pill{background:rgba(0,0,0,.65);color:#fff;font:600 12px var(--f-mono);padding:5px 10px;border-radius:8px;display:flex;gap:6px;align-items:center}
+.pill i{width:8px;height:8px;border-radius:50%;background:#FF4D3D;display:block}
+.leitura{position:absolute;left:12px;right:12px;bottom:12px;background:rgba(0,0,0,.7);border-radius:12px;padding:12px;color:#fff;display:flex;flex-direction:column;gap:6px}
+.barra{display:grid;grid-template-columns:110px 1fr 44px;gap:8px;align-items:center;font-size:12px}
+.barra .fundo{height:8px;background:rgba(255,255,255,.15);border-radius:4px;overflow:hidden}
+.barra .fundo span{display:block;height:100%;background:var(--signal)}
+.flash{position:absolute;inset:0;border:6px solid var(--signal);pointer-events:none;opacity:0;transition:opacity .2s}
+.flash.on{opacity:1}
+.enviado{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);background:var(--signal);color:var(--signal-ink);font:700 18px var(--f-display);padding:14px 18px;border-radius:12px;text-align:center;max-width:85%}
+.painel{padding:14px max(16px,env(safe-area-inset-left,0px)) max(16px,env(safe-area-inset-bottom,0px));display:flex;flex-direction:column;gap:12px}
+.inicio{position:absolute;inset:0;display:grid;place-items:center;padding:24px;text-align:center;color:#fff}.inicio .note{color:#C9D0D8}
+.inicio div{display:flex;flex-direction:column;gap:14px;align-items:center;max-width:360px}
+.erro{color:var(--vermelho);font-weight:600}
 </style>
 </head>
 <body>
-<main>
-  <div class="brand"><div class="mark" aria-hidden="true"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#1D1A10" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7h3l2-3h8l2 3h3v12H3z"/><circle cx="12" cy="13" r="4"/></svg></div><div><b data-nome>Avista</b><small>Protótipo ao vivo</small></div></div>
-  <h1>A cidade avista o problema antes da reclamação.</h1>
-  <a class="btn primary" href="camera.html">Sou a câmera (celular)</a>
-  <a class="btn" href="painel.html">Sou o painel (notebook)</a>
-</main>
+<div class="top">
+  <div class="brand">
+    <div class="mark" aria-hidden="true"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#FFFFFF" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7h3l2-3h8l2 3h3v12H3z"/><circle cx="12" cy="13" r="4"/></svg></div>
+    <div><b data-nome>Avista</b><small>Câmera inteligente · Feira de Santana</small></div>
+  </div>
+  <span class="chip"><span class="dot" id="dotRede"></span><span id="txtRede">Painel: aguardando</span></span>
+</div>
+
+
+<nav style="padding:0 16px 10px" class="abas" data-abas aria-label="Telas do SeeThrough"></nav>
+<div class="stage">
+  <video id="video" playsinline muted autoplay></video>
+  <div class="flash" id="flash"></div>
+  <div class="hud" id="hud" hidden>
+    <span class="pill"><i></i><span id="hudFonte">AO VIVO</span></span>
+    <span class="pill" id="hudGps">GPS…</span>
+  </div>
+  <div class="leitura" id="leitura" hidden></div>
+  <div class="enviado" id="enviado" hidden></div>
+  <div class="inicio" id="inicio">
+    <div>
+      <h2>Câmera do veículo</h2>
+      <p class="note" style="margin:0">A IA roda neste celular. Quando ela reconhece um problema, a foto, o tipo e o GPS vão sozinhos para o painel.</p>
+      <button class="btn primary" id="ligar" type="button">Ligar câmera</button>
+      <p class="erro" id="erroInicio" hidden></p>
+      <a href="video.html" style="color:#C9DDFF">ou testar com um vídeo gravado</a>
+    </div>
+  </div>
+</div>
+
+<div class="painel">
+  <div>
+    <label class="label" for="fonte">Onde esta câmera está</label>
+    <select id="fonte"></select>
+  </div>
+  <p class="note" style="margin:0" id="resumo">Enviados: 0</p>
+</div>
+
 <script src="config.js"></script>
 <script src="comum.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@tensorflow/tfjs@1.3.1/dist/tf.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@teachablemachine/image@0.8/dist/teachablemachine-image.min.js"></script>
+<script>
+(function(){
+  const C = window.AVISTA, U = window.AvistaComum;
+  const $ = id => document.getElementById(id);
+  const video = $("video");
+  let modelo = null, gps = null, rodando = false, seguidos = {nome:null, n:0}, ultimoEnvio = {}, enviados = 0;
+  const canvasIA = document.createElement("canvas"); canvasIA.width = 224; canvasIA.height = 224;
+  const canvasFoto = document.createElement("canvas");
+
+  C.FONTES.forEach(f => { const o = document.createElement("option"); o.textContent = f; $("fonte").append(o); });
+  try{ const s = localStorage.getItem("avista-fonte"); if(s) $("fonte").value = s; }catch(e){}
+  $("fonte").addEventListener("change", () => { $("hudFonte").textContent = "AO VIVO · " + $("fonte").value; try{ localStorage.setItem("avista-fonte", $("fonte").value); }catch(e){} });
+
+  function rede(estado, txt){ $("dotRede").className = "dot " + estado; $("txtRede").textContent = txt; }
+  function erroInicio(msg){ const e = $("erroInicio"); e.textContent = msg; e.hidden = false; }
+
+  $("ligar").addEventListener("click", async () => {
+    $("erroInicio").hidden = true;
+    if(!C.MODELO_URL){ erroInicio("Falta o link do modelo do Teachable Machine no config.js."); return; }
+    if(!U.topicoValido()){ erroInicio("O TOPICO do config.js precisa ter de 6 a 64 letras, números ou hífen."); return; }
+    if(!window.isSecureContext){ erroInicio("Abra este endereço por https://, senão o celular não libera a câmera."); return; }
+    $("ligar").disabled = true; $("ligar").textContent = "Carregando a IA…";
+    try{
+      const base = C.MODELO_URL.endsWith("/") ? C.MODELO_URL : C.MODELO_URL + "/";
+      modelo = await tmImage.load(base + "model.json", base + "metadata.json");
+    }catch(e){ $("ligar").disabled = false; $("ligar").textContent = "Ligar câmera"; erroInicio("Não consegui carregar o modelo. Confira o link no config.js e a internet."); return; }
+    try{
+      const stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: { ideal: "environment" }, width: { ideal: 1280 }, height: { ideal: 720 } }, audio: false });
+      video.srcObject = stream; await video.play();
+    }catch(e){ $("ligar").disabled = false; $("ligar").textContent = "Ligar câmera"; erroInicio("O celular não liberou a câmera. Permita o acesso nas configurações do navegador."); return; }
+    $("inicio").hidden = true; $("hud").hidden = false; $("leitura").hidden = false;
+    $("hudFonte").textContent = "AO VIVO · " + $("fonte").value;
+    try{ if("wakeLock" in navigator) await navigator.wakeLock.request("screen"); }catch(e){}
+    iniciarGps();
+    rede("aviso", "Painel: pronto para enviar");
+    rodando = true; loop();
+  });
+
+  function iniciarGps(){
+    if(!("geolocation" in navigator)){ $("hudGps").textContent = "sem GPS"; return; }
+    navigator.geolocation.watchPosition(p => {
+      gps = { lat: p.coords.latitude, lon: p.coords.longitude, precisao: Math.round(p.coords.accuracy) };
+      $("hudGps").textContent = `GPS ±${gps.precisao} m`;
+    }, () => { $("hudGps").textContent = "GPS bloqueado"; }, { enableHighAccuracy: true, maximumAge: 5000 });
+  }
+
+  async function loop(){
+    if(!rodando) return;
+    try{
+      const ctx = canvasIA.getContext("2d");
+      const vw = video.videoWidth, vh = video.videoHeight;
+      if(vw && vh){
+        const lado = Math.min(vw, vh);
+        ctx.drawImage(video, (vw - lado) / 2, (vh - lado) / 2, lado, lado, 0, 0, 224, 224);
+        const pred = await modelo.predict(canvasIA);
+        pred.sort((a, b) => b.probability - a.probability);
+        mostrarLeitura(pred);
+        avaliar(pred[0]);
+      }
+    }catch(e){ /* segue tentando */ }
+    setTimeout(loop, C.INTERVALO_MS);
+  }
+
+  function mostrarLeitura(pred){
+    const box = $("leitura"); box.replaceChildren();
+    pred.slice(0, 3).forEach(p => {
+      const pct = Math.round(p.probability * 100);
+      const fundo = U.el("div", {class: "fundo"}, U.el("span", {style: `width:${pct}%`}));
+      box.append(U.el("div", {class: "barra"}, U.el("span", null, p.className), fundo, U.el("span", {style: "text-align:right"}, pct + "%")));
+    });
+  }
+
+  function avaliar(top){
+    const cat = U.categoriaDaClasse(top.className);
+    if(cat.ignorar || top.probability < C.LIMIAR){ seguidos = {nome: null, n: 0}; return; }
+    if(seguidos.nome === top.className) seguidos.n++; else seguidos = {nome: top.className, n: 1};
+    if(seguidos.n < C.QUADROS_SEGUIDOS) return;
+    const agora = Date.now();
+    if(ultimoEnvio[top.className] && agora - ultimoEnvio[top.className] < C.ESPERA_MESMO_PROBLEMA_S * 1000) return;
+    ultimoEnvio[top.className] = agora; seguidos = {nome: null, n: 0};
+    enviar(cat, top);
+  }
+
+  function foto(){
+    const vw = video.videoWidth, vh = video.videoHeight, esc = Math.min(1, 640 / Math.max(vw, vh));
+    canvasFoto.width = Math.round(vw * esc); canvasFoto.height = Math.round(vh * esc);
+    canvasFoto.getContext("2d").drawImage(video, 0, 0, canvasFoto.width, canvasFoto.height);
+    return new Promise(r => canvasFoto.toBlob(r, "image/jpeg", 0.7));
+  }
+
+  async function enviar(cat, top){
+    $("flash").classList.add("on"); setTimeout(() => $("flash").classList.remove("on"), 600);
+    const evento = {
+      app: "avista", v: 1, titulo: cat.titulo, cor: cat.cor, orgao: cat.orgao, acao: cat.acao,
+      classe: top.className, confianca: Math.round(top.probability * 100),
+      fonte: $("fonte").value, hora: new Date().toISOString(),
+      lat: gps ? gps.lat : null, lon: gps ? gps.lon : null, precisao: gps ? gps.precisao : null
+    };
+    const aviso = $("enviado"); aviso.textContent = `${cat.titulo} detectado · enviando ao painel…`; aviso.hidden = false;
+    let ok = false;
+    try{
+      const blob = await foto();
+      const r = await fetch(U.urlTopico(), { method: "PUT", body: blob,
+        headers: { "Filename": "foto.jpg", "X-Message": encodeURIComponent(JSON.stringify(evento)), "X-Title": "avista" } });
+      ok = r.ok;
+    }catch(e){ ok = false; }
+    if(!ok){
+      try{ const r = await fetch(U.urlTopico(), { method: "POST", body: JSON.stringify(evento) }); ok = r.ok; }catch(e){ ok = false; }
+    }
+    if(ok){ enviados++; rede("ok", "Painel: conectado"); aviso.textContent = `${cat.titulo} · enviado ao painel`; }
+    else { rede("erro", "Painel: falha no envio"); aviso.textContent = "Não consegui enviar. Confira a internet."; }
+    $("resumo").textContent = `Enviados: ${enviados}`;
+    setTimeout(() => { aviso.hidden = true; }, 2500);
+  }
+})();
+</script>
 </body>
 </html>

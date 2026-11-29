@@ -3,7 +3,7 @@
 // =====================================================================
 window.AVISTA = {
   // Nome que aparece nas telas
-  NOME: "Avista",
+  NOME: "SeeThrough",
 
   // Link do modelo do Teachable Machine (termina com "/").
   // Exemplo: "https://teachablemachine.withgoogle.com/models/AbCdEf123/"
@@ -11,7 +11,7 @@ window.AVISTA = {
 
   // Canal que liga o celular ao painel. Troque por algo só de vocês
   // (letras, números e hífen). Os dois aparelhos usam o mesmo arquivo, então ficam iguais.
-  TOPICO: "avista-vertigo-a8bejg-2911",
+  TOPICO: "seethrough-vertigo-2911b",
 
   // Sensibilidade da detecção
   LIMIAR: 0.85,          // certeza mínima (0 a 1) para contar

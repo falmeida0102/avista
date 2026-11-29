@@ -1,0 +1,166 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>{NOME} · Dados e rotas</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&family=Space+Grotesk:wght@500;700&family=JetBrains+Mono:wght@400;600&display=swap">
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+<link rel="stylesheet" href="comum.css">
+<style>
+.wrap{max-width:1500px;margin:0 auto;padding:16px 16px 32px;display:flex;flex-direction:column;gap:16px}
+header{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.passos{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:10px}
+@media (max-width:900px){.passos{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.passo{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:12px;display:flex;flex-direction:column;gap:2px}
+.passo .n{font:700 12px var(--f-mono);color:var(--signal)}
+.passo b{font:700 26px var(--f-display);font-variant-numeric:tabular-nums}
+.passo span{font-size:13px;color:var(--muted)}
+.layout{display:flex;flex-wrap:wrap;gap:16px;align-items:flex-start}
+.mapa-box{flex:999 1 640px;min-width:0;background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:12px}
+#mapa{height:600px;border-radius:8px}
+.lado{flex:1 1 380px;min-width:0;display:flex;flex-direction:column;gap:12px}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:14px;display:flex;flex-direction:column;gap:10px}
+.abas{display:flex;gap:6px}
+.abas button{font:600 14px var(--f-body);padding:10px 14px;min-height:44px;border-radius:8px;border:1px solid var(--line);background:var(--surface);cursor:pointer;color:var(--ink)}
+.abas button[aria-pressed=true]{background:var(--signal);color:#fff;border-color:var(--signal)}
+.compara{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.compara div{border-radius:8px;padding:10px;background:var(--surface2)}
+.compara b{font:700 24px var(--f-display);display:block}
+.compara .novo{background:#E6F0FA}
+ol.ordem{margin:0;padding:0;list-style:none;max-height:260px;overflow:auto}
+ol.ordem li{display:grid;grid-template-columns:28px minmax(0,1fr) auto;gap:8px;align-items:center;padding:7px 0;border-bottom:1px solid var(--line);font-size:14px}
+ol.ordem .num{width:24px;height:24px;border-radius:50%;background:var(--marca);color:#fff;display:grid;place-items:center;font:700 12px var(--f-mono)}
+.rec{border-left:0;background:#FFF7E0;border-radius:8px;padding:10px 12px;font-size:14px}
+.rec b{display:block;font-size:12px;letter-spacing:.06em;text-transform:uppercase;color:#7A5600;margin-bottom:2px}
+.pin{width:26px;height:26px;border-radius:50%;display:grid;place-items:center;font:700 12px var(--f-mono);color:#fff;border:2px solid #fff;box-shadow:0 1px 3px rgba(0,0,0,.35)}
+label.chk{display:flex;gap:8px;align-items:center;font-size:14px;cursor:pointer}
+label.chk input{width:18px;height:18px}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div class="brand">
+      <div class="mark" aria-hidden="true"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#FFFFFF" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7h3l2-3h8l2 3h3v12H3z"/><circle cx="12" cy="13" r="4"/></svg></div>
+      <div><b data-nome>Feira Resolve</b><small>Dados e rotas · SeeThrough</small></div>
+    </div>
+    <div class="row">
+      <div class="abas" role="group" aria-label="Equipe">
+        <button type="button" id="abaLimpeza" aria-pressed="true">Limpeza urbana</button>
+        <button type="button" id="abaPav" aria-pressed="false">Pavimentação</button>
+      </div>
+    </div>
+  </header>
+<nav class="abas" data-abas aria-label="Telas do SeeThrough"></nav>
+
+  <div class="passos" aria-label="Como os dados são tratados">
+    <div class="passo"><span class="n">1 · RECEBE</span><b id="pPedidos">0</b><span>pedidos do 156 e das câmeras</span></div>
+    <div class="passo"><span class="n">2 · JUNTA REPETIDOS</span><b id="pPontos">0</b><span>problemas reais (raio de 40 m)</span></div>
+    <div class="passo"><span class="n">3 · PRIORIZA</span><b id="pTopo">-</b><span>gravidade, pedidos, se volta e espera</span></div>
+    <div class="passo"><span class="n">4 · MONTA A ROTA</span><b id="pKm">0 km</b><span id="pKmTxt">rota da equipe</span></div>
+    <div class="passo"><span class="n">5 · RECOMENDA</span><b id="pRec">0</b><span>ações para a Prefeitura</span></div>
+  </div>
+
+  <div class="layout">
+    <section class="mapa-box" aria-label="Mapa da rota"><div id="mapa"></div></section>
+    <aside class="lado">
+      <div class="card">
+        <h2 style="font-size:18px">Rota de hoje para a equipe</h2>
+        <div class="compara">
+          <div><span class="label">Sem tratar os dados</span><b id="cHoje">0 km</b><span class="note" id="cHojeTxt">uma ida por pedido, na ordem de chegada</span></div>
+          <div class="novo"><span class="label" style="color:var(--signal)">Com o SeeThrough</span><b id="cNovo">0 km</b><span class="note" id="cNovoTxt">repetidos juntos, ordem otimizada</span></div>
+        </div>
+        <ol class="ordem" id="ordem"></ol>
+      </div>
+      <div class="card">
+        <h2 style="font-size:18px">Recomendações para a Prefeitura</h2>
+        <div id="recs" style="display:flex;flex-direction:column;gap:8px"></div>
+      </div>
+      <div class="card">
+        <label class="chk"><input type="checkbox" id="aoVivo"> Somar o que as câmeras mandaram hoje</label>
+        <p class="note" style="margin:0">Pedidos do 156: dados de exemplo, simulados no centro de Feira. Distâncias em linha reta; a economia real por ruas é medida no piloto.</p>
+      </div>
+    </aside>
+  </div>
+</div>
+
+<script src="config.js"></script>
+<script src="comum.js"></script>
+<script src="rota-core.js"></script>
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script>
+(function(){
+  const U = window.AvistaComum, R = window.FeiraRota, $ = id => document.getElementById(id);
+  const CORES = { vermelho:"#C8301F", laranja:"#D9590F", amarelo:"#E9B10C", verde:"#2F7D4F" };
+  let equipe = "limpeza", base = R.exemplo(), aoVivo = [];
+
+  const mapa = L.map("mapa").setView([-12.2585, -38.9610], 14);
+  L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", { maxZoom: 19, attribution: "© OpenStreetMap" }).addTo(mapa);
+  const camada = L.layerGroup().addTo(mapa);
+
+  function fmt(n){ return n.toLocaleString("pt-BR", { maximumFractionDigits: 1 }); }
+
+  function desenhar(){
+    const a = R.analisar(base.concat(aoVivo), equipe);
+    $("pPedidos").textContent = a.pedidos.length;
+    $("pPontos").textContent = a.grupos.length;
+    $("pTopo").textContent = a.grupos[0] ? a.grupos[0].rua.replace(/^(R\.|Av\.) /, "") : "-";
+    $("pKm").textContent = `-${Math.round(a.economia * 100)}%`;
+    $("pKmTxt").textContent = `de quilômetros (${fmt(a.kmHoje)} → ${fmt(a.kmNovo)} km)`;
+    $("pRec").textContent = a.recomendacoes.length;
+    $("cHoje").textContent = fmt(a.kmHoje) + " km"; $("cHojeTxt").textContent = `${a.pedidos.length} idas, uma por pedido, na ordem de chegada`;
+    $("cNovo").textContent = fmt(a.kmNovo) + " km"; $("cNovoTxt").textContent = `${a.grupos.length} paradas, repetidos juntos, ordem otimizada`;
+
+    camada.clearLayers();
+    const caminho = [[R.BASE.lat, R.BASE.lon]];
+    a.ordem.forEach((g, i) => {
+      caminho.push([g.lat, g.lon]);
+      const icone = L.divIcon({ className: "", html: `<div class="pin" style="background:${CORES[g.cor]}">${i + 1}</div>`, iconSize: [26, 26], iconAnchor: [13, 13] });
+      L.marker([g.lat, g.lon], { icon: icone }).bindTooltip(`${i + 1}. ${g.titulo} · ${g.rua} · ${g.pedidos.length} pedido(s)`).addTo(camada);
+    });
+    caminho.push([R.BASE.lat, R.BASE.lon]);
+    L.polyline(caminho, { color: "#0B4F9C", weight: 4, opacity: .85, dashArray: "8 6" }).addTo(camada);
+    L.marker([R.BASE.lat, R.BASE.lon], { icon: L.divIcon({ className: "", html: `<div class="pin" style="background:#1C2430">B</div>`, iconSize: [26, 26], iconAnchor: [13, 13] }) }).bindTooltip(R.BASE.nome).addTo(camada);
+    if(caminho.length > 2) mapa.fitBounds(caminho, { padding: [30, 30] });
+
+    const ol = $("ordem"); ol.replaceChildren();
+    a.ordem.forEach((g, i) => ol.append(U.el("li", null,
+      U.el("span", { class: "num" }, String(i + 1)),
+      U.el("span", { style: "min-width:0" }, U.el("strong", null, g.titulo), U.el("br"), U.el("span", { class: "note" }, `${g.rua} · ${g.pedidos.length} pedido(s)${g.camera ? " · visto pela câmera" : ""}`)),
+      U.el("span", { class: "badge c-" + g.cor, style: "font:700 11px var(--f-body);padding:3px 8px;border-radius:999px" }, "P " + g.prioridade))));
+
+    const recs = $("recs"); recs.replaceChildren();
+    if(!a.recomendacoes.length) recs.append(U.el("p", { class: "note", style: "margin:0" }, "Nenhuma recomendação para esta equipe."));
+    a.recomendacoes.forEach(r => recs.append(U.el("div", { class: "rec" }, U.el("b", null, r.tipo), r.texto)));
+  }
+
+  function aba(e){ equipe = e; $("abaLimpeza").setAttribute("aria-pressed", e === "limpeza"); $("abaPav").setAttribute("aria-pressed", e === "pavimentacao"); desenhar(); }
+  $("abaLimpeza").addEventListener("click", () => aba("limpeza"));
+  $("abaPav").addEventListener("click", () => aba("pavimentacao"));
+
+  $("aoVivo").addEventListener("change", async () => {
+    aoVivo = [];
+    if($("aoVivo").checked && U.topicoValido()){
+      try{
+        const txt = await (await fetch(U.urlTopico() + "/json?poll=1&since=12h")).text();
+        txt.split("\n").forEach(l => {
+          let m; try{ m = JSON.parse(l); }catch(e){ return; }
+          let d = null; try{ d = JSON.parse(m.message); }catch(e){ try{ d = JSON.parse(decodeURIComponent(m.message)); }catch(e2){} }
+          if(!d || d.app !== "avista" || typeof d.lat !== "number") return;
+          const t = (d.titulo || "").toLowerCase();
+          const cat = t.includes("buraco") ? "buraco" : t.includes("bueiro") ? "bueiro" : t.includes("entulho") ? "entulho" : t.includes("lixo") ? "lixo" : null;
+          if(cat) aoVivo.push({ id: "cam-" + m.id, categoria: cat, rua: "Visto pela câmera", lat: d.lat, lon: d.lon, data: "2026-11-29", origem: "câmera" });
+        });
+      }catch(e){}
+    }
+    desenhar();
+  });
+
+  desenhar();
+})();
+</script>
+</body>
+</html>
