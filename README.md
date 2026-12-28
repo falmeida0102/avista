@@ -37,4 +37,4 @@ HTML, CSS e JavaScript, TensorFlow.js com Teachable Machine para a IA, OpenStree
 
 O passo a passo para montar o seu está no [LEIA-ME.md](LEIA-ME.md).
 
-Filipe Carneiro · [LinkedIn](https://www.linkedin.com/in/filipe-c-11664113a)
+Filipe Carneiro · [LinkedIn](https://www.linkedin.com/in/falmeida0102)
