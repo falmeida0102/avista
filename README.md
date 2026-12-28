@@ -2,7 +2,7 @@
 
 Protótipo que transforma a câmera do celular em um fiscal de rua. Ela filma, a IA reconhece o problema (lixo, buraco) e a foto, o tipo e a localização aparecem sozinhos em um painel com mapa.
 
-Fiz em dupla para o Desafio Cidade do Amanhã, do InovaUEFS, em novembro de 2026. Ficamos entre as 14 equipes selecionadas de 52.
+Fiz em dupla com [Idalo Cavalcanti](https://www.linkedin.com/in/idalocavalcanti/) para o Desafio Cidade do Amanhã, do InovaUEFS, em novembro de 2026. Ficamos entre as 14 equipes selecionadas de 52.
 
 **[Abrir o protótipo](https://falmeida0102.github.io/avista/)** · [Ver o painel](https://falmeida0102.github.io/avista/painel.html)
 
